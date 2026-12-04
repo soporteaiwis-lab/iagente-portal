@@ -154,6 +154,8 @@ var NUCLEO = (function () {
     'consent.grabacion': '[Aquí va el texto de consentimiento de grabación]',
     'consent.red': '[Aquí va el texto de consentimiento para la red]',
     'inscripcion.gracias': '[Aquí va el mensaje de confirmación]',
+    'legal.privacidad_titulo': 'Política de privacidad',
+    'legal.privacidad': '[Aquí va la política de privacidad]',
     'recordatorio.asunto': '[Aquí va el asunto del recordatorio]',
     'recordatorio.cuerpo': '{{nombre}}: [Aquí va el recordatorio] {{clase}} {{fecha}} {{hora}} {{enlace}}',
     'boton.inscribirme': 'Inscribirme', 'boton.ingresar': 'Ingresar', 'boton.salir': 'Salir',

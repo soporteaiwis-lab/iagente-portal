@@ -912,10 +912,36 @@ var VISTAS = (function () {
     main.appendChild(inscripcion(p));
     raiz.appendChild(main);
     if (efectos) raiz.appendChild(botonPausa());
-    raiz.appendChild(h('footer', { clase: 'pie' }, h('p', {}, t('publico.pie')), h('div', { clase: 'acciones' },
+    raiz.appendChild(h('footer', { clase: 'pie' }, h('p', {}, t('publico.pie')), h('div', { clase: 'acciones' }, enlacePrivacidad(),
       cfg.correo_contacto ? enlace(cfg.correo_contacto, 'mailto:' + cfg.correo_contacto) : h('span', { clase: 'hueco' }, t('hueco.correo')),
       UI.whatsapp(cfg.whatsapp_contacto) ? enlace('WhatsApp', UI.whatsapp(cfg.whatsapp_contacto)) : h('span', { clase: 'hueco' }, t('hueco.whatsapp')))));
     return raiz;
+  }
+
+  function enlacePrivacidad() {
+    return h('a', { href: '#/privacidad', target: '_blank', rel: 'noopener' }, t('legal.privacidad_titulo'));
+  }
+  // Texto legal guardado en la base: líneas "## " son subtítulos y "- " viñetas
+  function privacidad(p) {
+    var cfg = p.config;
+    var main = h('main', { id: 'contenido', tabindex: -1, clase: 'legal' }, h('h1', {}, t('legal.privacidad_titulo')));
+    var lista = null;
+    String(t('legal.privacidad')).split('\n').forEach(function (linea) {
+      var l = linea.trim();
+      if (!l) { lista = null; return; }
+      if (l.indexOf('- ') === 0) {
+        if (!lista) { lista = h('ul', {}); main.appendChild(lista); }
+        lista.appendChild(h('li', {}, l.slice(2)));
+        return;
+      }
+      lista = null;
+      main.appendChild(l.indexOf('## ') === 0 ? h('h2', {}, l.slice(3)) : h('p', {}, l));
+    });
+    main.appendChild(h('p', {}, h('a', { href: '#/' }, t('boton.volver'))));
+    return h('div', {},
+      h('header', { clase: 'cabecera' },
+        h('a', { clase: 'marca-portal', href: '#/' }, UI.imagen(cfg.logo_url, '', 'logo', t('hueco.logo')), h('span', {}, cfg.nombre_portal))),
+      main);
   }
 
   function inscripcion(p) {
@@ -932,6 +958,7 @@ var VISTAS = (function () {
       var def = { n: 'consent_' + k, t: 'bool', req: k === 'datos' };
       form.appendChild(UI.campo(def, false, { etiqueta: t('consent.' + k) }));
     });
+    form.appendChild(h('p', { clase: 'ayuda' }, enlacePrivacidad()));
     var error = h('p', { clase: 'error', role: 'alert' });
     var enviar = boton(t('boton.inscribirme'), { tipo: 'submit', estilo: 'primario grande' });
     form.appendChild(error);
@@ -952,6 +979,6 @@ var VISTAS = (function () {
   return {
     estado: E, puede: puede, filas: filas,
     panel: panel, aula: aula, calendario: calendario, asistencia: asistencia, comunicacion: comunicacion, agentes: agentes,
-    inmersivo: inmersivo, fondoVivo: fondoVivo, red: red, apariencia: apariencia, permisos: permisos, perfil: perfil, grilla: grilla, publico: publico
+    inmersivo: inmersivo, fondoVivo: fondoVivo, red: red, apariencia: apariencia, permisos: permisos, perfil: perfil, grilla: grilla, publico: publico, privacidad: privacidad
   };
 })();

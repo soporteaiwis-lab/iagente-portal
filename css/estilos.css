@@ -290,3 +290,10 @@ tbody tr:hover { background: color-mix(in srgb, var(--acento) 12%, transparent);
 .ingreso.noche .panel { backdrop-filter: blur(16px); }
 @media (prefers-reduced-motion: reduce) { .publico .pausa-fx, .panel-cabeza .pausa-fx { display: none; } }
 .panel .camino { height: clamp(280px, 28vw, 360px); }
+
+/* Texto legal */
+.legal { max-width: 70ch; margin: 0 auto; padding: 2rem 1.25rem 4rem; line-height: 1.7; }
+.legal h2 { margin-top: 2rem; font-size: 1.2rem; }
+.legal p, .legal li { overflow-wrap: anywhere; }
+.legal ul { padding-left: 1.25rem; }
+

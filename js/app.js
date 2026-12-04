@@ -206,11 +206,11 @@
       }
     };
 
-    if (vista === '' || vista === 'ingresar') {
+    if (vista === '' || vista === 'ingresar' || vista === 'privacidad') {
       var pedida = location.hash;
       var seguir = function () {
         if (location.hash !== pedida) return; // la persona ya cambió de vista
-        poner(vista === '' ? VISTAS.publico(datosPublicos) : ingresar());
+        poner(vista === 'privacidad' ? VISTAS.privacidad(datosPublicos) : vista === '' ? VISTAS.publico(datosPublicos) : ingresar());
       };
       if (datosPublicos) return seguir();
       return cargarPublico().then(seguir).catch(errorFatal);
