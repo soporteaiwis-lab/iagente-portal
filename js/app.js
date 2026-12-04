@@ -36,12 +36,35 @@
     document.title = config.nombre_portal || 'Portal';
   }
 
+  // Copia local de la portada (solo datos públicos): se muestra al instante y se actualiza por detrás
+  var COPIA = 'iagente_publico';
+  function leerCopia() {
+    if (DATOS.demo) return null;
+    try { return JSON.parse(localStorage.getItem(COPIA)); } catch (e) { return null; }
+  }
+  function usarPublico(p) {
+    datosPublicos = p;
+    if (!E.yo) { ponerTextos(p.textos); tema(p.config); }
+    return p;
+  }
+  function escribiendo() {
+    return Array.prototype.some.call(document.querySelectorAll('form input, form textarea'), function (c) {
+      return c.type === 'checkbox' ? c.checked : c.value;
+    });
+  }
   function cargarPublico() {
-    return DATOS.pedir('publico').then(function (p) {
-      datosPublicos = p;
-      if (!E.yo) { ponerTextos(p.textos); tema(p.config); }
+    var copia = leerCopia();
+    var fresco = DATOS.pedir('publico').then(function (p) {
+      var cambio = JSON.stringify(p) !== JSON.stringify(copia);
+      if (!DATOS.demo) { try { localStorage.setItem(COPIA, JSON.stringify(p)); } catch (e) {} }
+      usarPublico(p);
+      var publica = /^(#\/?)?(privacidad)?$/.test(location.hash);
+      if (copia && cambio && publica && !escribiendo()) pintar(true);
       return p;
     });
+    if (!copia || !copia.config || !copia.textos) return fresco;
+    fresco.catch(function () {}); // sin conexión se sigue mostrando la copia
+    return Promise.resolve(usarPublico(copia));
   }
   function recargar() {
     return DATOS.pedir('inicio').then(function (r) {
