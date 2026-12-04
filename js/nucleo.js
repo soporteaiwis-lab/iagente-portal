@@ -175,7 +175,7 @@ var NUCLEO = (function () {
 
   // Nombres de tablas, columnas, opciones y resto de la interfaz: todos editables en TEXTOS
   var NOMBRES = {
-    tabla: { rutas: 'Rutas', modulos: 'Módulos', cohortes: 'Cohortes', clases: 'Clases', grupos: 'Grupos de trabajo',
+    tabla: { rutas: 'Rutas', modulos: 'Módulos', cohortes: 'Cursos', clases: 'Clases', grupos: 'Grupos de trabajo',
       grupo_miembros: 'Integrantes', salas: 'Salas de trabajo', tareas: 'Tareas y proyectos', entregas: 'Entregas',
       asistencia: 'Asistencia', recursos: 'Recursos', personas: 'Personas', matriculas: 'Matrículas', inscripciones: 'Inscripciones',
       eventos: 'Eventos', mensajes: 'Mensajes', notificaciones: 'Notificaciones', plantillas: 'Plantillas', productos: 'Productos',
@@ -183,7 +183,7 @@ var NUCLEO = (function () {
       permisos: 'Permisos', bitacora: 'Bitácora' },
     campo: { nombre: 'Nombre', descripcion: 'Descripción', color: 'Color', imagen_url: 'Imagen (enlace)', coordinador_id: 'Coordinación',
       publica: 'Visible al público', orden: 'Orden', ruta_id: 'Ruta', titulo: 'Título', modulo_id: 'Módulo', profesor_id: 'Docente',
-      inicio: 'Inicio', fin: 'Término', dia: 'Día', hora: 'Hora', cupo: 'Cupos', estado: 'Estado', cohorte_id: 'Cohorte',
+      inicio: 'Inicio', fin: 'Término', dia: 'Día', hora: 'Hora', cupo: 'Cupos', estado: 'Estado', cohorte_id: 'Curso',
       numero: 'Número', contenido: 'Contenido', fecha: 'Fecha', duracion_min: 'Duración (minutos)', plataforma: 'Plataforma',
       enlace: 'Enlace', video_url: 'Video (enlace)', material_url: 'Material (enlace)', publicada: 'Publicada', grupo_id: 'Grupo',
       persona_id: 'Persona', clase_id: 'Clase', tipo: 'Tipo', instrucciones: 'Instrucciones', vence: 'Fecha de entrega',
@@ -212,7 +212,7 @@ var NUCLEO = (function () {
     config: { nombre_portal: 'Nombre del portal', logo_url: 'Logo (enlace a imagen)', color_primario: 'Color principal',
       color_acento: 'Color de acento', color_fondo: 'Color de fondo', color_texto: 'Color del texto',
       google_client_id: 'ID de cliente de Google', correo_contacto: 'Correo de contacto', whatsapp_contacto: 'WhatsApp de contacto',
-      mostrar_universo: 'Mostrar efectos gráficos (si / no)', visual_estilo: 'Estilo de portada (inmersivo / clasico)',
+      mostrar_universo: 'Mostrar efectos gráficos (si / no)', visual_estilo: 'Estilo del portal (inmersivo / clasico)',
       recorrido_pasos: 'Pasos del recorrido en la portada (0 a 8)', color_noche: 'Color del fondo oscuro', color_brillo_1: 'Brillo tornasol 1',
       color_brillo_2: 'Brillo tornasol 2', color_brillo_3: 'Brillo tornasol 3', color_luz: 'Luz de las ampolletas', moneda: 'Moneda', recordatorio_horas: 'Horas de anticipación del recordatorio',
       ia_limite_diario: 'Consultas IA por persona al día', max_inscripciones_hora: 'Máximo de inscripciones por hora' }
@@ -237,8 +237,8 @@ var NUCLEO = (function () {
     'menu.principal': 'Menú principal',
     'panel.inscripciones': 'Inscripciones nuevas', 'panel.matriculas': 'Matrículas activas', 'panel.por_revisar': 'Entregas por revisar',
     'panel.pendientes': 'Tareas pendientes', 'panel.asistencias': 'Clases asistidas', 'panel.proximas': 'Próximas clases',
-    'panel.notificaciones': 'Notificaciones', 'panel.cupos': 'Matrículas por cohorte',
-    'aula.sin_cohorte': 'Todavía no tienes cohortes asignadas', 'aula.grupos_salas': 'Grupos y salas de trabajo',
+    'panel.notificaciones': 'Notificaciones', 'panel.cupos': 'Matrículas por curso',
+    'aula.sin_cohorte': 'Todavía no tienes cursos asignados', 'aula.grupos_salas': 'Grupos y salas de trabajo',
     'calendario.dias': 'Lu,Ma,Mi,Ju,Vi,Sá,Do', 'calendario.clase': 'Clase', 'calendario.evento': 'Evento', 'calendario.tarea': 'Entrega',
     'calendario.agenda': 'Agenda del mes', 'calendario.sin_fecha': 'Pendientes de fecha',
     'asistencia.sin_marcas': 'Marca al menos una persona',
@@ -261,6 +261,14 @@ var NUCLEO = (function () {
     'publico.orbe': 'Ilustración: esfera de puntos en movimiento', 'publico.recorrido': '[Aquí va el título del recorrido]',
     'publico.capas': '[Aquí va el título de las capas]', 'recorrido.ayuda': 'Desliza o usa las flechas para avanzar.',
     'aula.recorrido': 'Recorrido de clases',
+    'inicio.saludo': 'Hola', 'inicio.proxima': 'Tu próxima clase', 'inicio.sin_proxima': 'Todavía no hay clases con fecha',
+    'inicio.hoy': 'Es hoy', 'inicio.faltan': 'Faltan {{n}} días', 'inicio.manana': 'Es mañana', 'inicio.rutas': 'Rutas de aprendizaje',
+    'inicio.abiertos': 'Cursos abiertos', 'inicio.matriculados': 'Matriculados', 'inicio.ver_aula': 'Ir al aula',
+    'vista.aula': 'Tus clases, tareas y material en un solo lugar.', 'vista.calendario': 'Clases, charlas y entregas del mes.',
+    'vista.asistencia': 'Marca quién llegó a cada clase.', 'vista.comunicacion': 'Escribe a un curso completo o a personas.',
+    'vista.agentes': 'Asistentes para aprender y preparar clases.', 'vista.red': 'Cómo se conectan rutas, cursos y personas.',
+    'vista.perfil': 'Tus datos y preferencias.', 'vista.apariencia': 'Nombre, colores, logo y textos del portal.',
+    'vista.permisos': 'Qué puede hacer cada rol.', 'vista.datos': 'Crea, busca, edita, importa y exporta.',
     'estado_ia.reposo': 'En reposo', 'estado_ia.escuchando': 'Escuchando', 'estado_ia.buscando': 'Buscando',
     'estado_ia.pensando': 'Pensando', 'estado_ia.resolviendo': 'Resolviendo', 'estado_ia.tejiendo': 'Tejiendo',
     'estado_ia.componiendo': 'Componiendo', 'estado_ia.respirando': 'Respirando', 'estado_ia.formando': 'Formando', 'hueco.logo': '[Logo]', 'hueco.imagen': '[Aquí va la imagen]',
@@ -659,7 +667,7 @@ var NUCLEO = (function () {
     var x = contexto(db, yo);
     if (x.rango < RANGO.coordinador || !permitido(db, yo, 'matriculas', 'C') || !permitido(db, yo, 'inscripciones', 'E')) falla('permiso', 'No tienes permiso');
     var ins = buscar(db, 'inscripciones', inscripcionId), coh = buscar(db, 'cohortes', cohorteId);
-    if (!ins || !coh) falla('no_existe', 'Falta la inscripción o la cohorte');
+    if (!ins || !coh) falla('no_existe', 'Falta la inscripción o el curso');
     if (!enAlcance(db, x, 'inscripciones', ins, true) || !enAlcance(db, x, 'cohortes', coh, true)) falla('alcance', 'No es de tu área');
     var persona = db.all('personas').filter(function (p) { return p.correo === ins.correo; })[0];
     if (persona && persona.rol !== 'alumno' && x.rango < RANGO.admin) falla('permiso', 'Ese correo es del equipo: lo matricula administración');

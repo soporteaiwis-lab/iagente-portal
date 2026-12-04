@@ -43,7 +43,20 @@ var UI = (function () {
     tabla: 'M3 5h18v14H3zM3 10h18M9 10v9', mas: 'M12 5v14M5 12h14', editar: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4', borrar: 'M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13',
     cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M4 6h16M4 12h16M4 18h16', salir: 'M10 4H5v16h5M14 8l4 4-4 4M8 12h10', enlace: 'M14 4h6v6M20 4l-9 9M18 13v7H4V6h7',
     bajar: 'M12 4v11M7 11l5 5 5-5M4 20h16', subir: 'M12 16V5M7 9l5-5 5 5M4 20h16', pausa: 'M8 5v14M16 5v14', jugar: 'M7 5l12 7-12 7z',
-    campana: 'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3z', check: 'M5 13l4 4L19 7'
+    campana: 'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3z', check: 'M5 13l4 4L19 7',
+    rutas: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7',
+    modulos: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', cohortes: 'M12 4L2 9l10 5 10-5zM6 11v5c3 3 9 3 12 0v-5M22 9v6',
+    clases: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13',
+    grupos: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M17 15c2 .5 4 2 4 5',
+    grupo_miembros: 'M10 11a3 3 0 100-6 3 3 0 000 6zM4 20c0-3 3-5 6-5M17 13v8M13 17h8', salas: 'M3 5h18v12H3zM9 9l6 3-6 3zM8 21h8',
+    tareas: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 18h8', entregas: 'M4 13v7h16v-7M12 3v11M8 10l4 4 4-4',
+    recursos: 'M3 7h6l2 2h10v11H3z', personas: 'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-7 8-7s8 3 8 7',
+    matriculas: 'M3 5h18v14H3zM8 11a2 2 0 100-4 2 2 0 000 4zM5 16c1-3 5-3 6 0M14 9h5M14 13h4',
+    inscripciones: 'M5 3h10l4 4v14H5zM14 3v5h5M9 14h6M12 11v6', eventos: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z',
+    mensajes: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5', notificaciones: 'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4', plantillas: 'M4 4h16v5H4zM4 12h7v8H4zM14 12h6M14 16h6M14 20h4',
+    productos: 'M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8', empresas: 'M4 21V4h10v17M14 9h6v12M2 21h20M7 8h4M7 12h4M7 16h4',
+    pases: 'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10', config: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    textos: 'M4 6V4h16v2M12 4v16M9 20h6', bitacora: 'M12 3a9 9 0 109 9 9 9 0 00-9-9zM12 7v5l4 2'
   };
   function icono(nombre) {
     var ns = 'http://www.w3.org/2000/svg';

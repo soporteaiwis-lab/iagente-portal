@@ -31,9 +31,9 @@ var DATOS = (function () {
         color: colores[n - 1], publica: true, orden: n, coordinador_id: n === 1 ? 'p_coordinador' : '' });
     });
     pon('modulos', 'm1', { ruta_id: 'r1', titulo: '[Aquí va el módulo]', descripcion: '[Aquí va el contenido del módulo]', orden: 1 });
-    pon('cohortes', 'co1', { nombre: '[Aquí va la cohorte 1]', ruta_id: 'r1', modulo_id: 'm1', profesor_id: 'p_profesor',
+    pon('cohortes', 'co1', { nombre: '[Aquí va el curso 1]', ruta_id: 'r1', modulo_id: 'm1', profesor_id: 'p_profesor',
       dia: '[Aquí va el día]', estado: 'abierta', publica: true, cupo: '' });
-    pon('cohortes', 'co2', { nombre: '[Aquí va la cohorte 2]', ruta_id: 'r2', dia: '[Aquí va el día]', estado: 'borrador', publica: true });
+    pon('cohortes', 'co2', { nombre: '[Aquí va el curso 2]', ruta_id: 'r2', dia: '[Aquí va el día]', estado: 'borrador', publica: true });
     [1, 2, 3, 4].forEach(function (n) {
       pon('clases', 'cl' + n, { cohorte_id: 'co1', numero: n, titulo: '[Aquí va la clase ' + n + ']',
         contenido: '[Aquí va el contenido de la clase]', plataforma: n % 2 ? 'meet' : 'zoom', publicada: n < 4 });

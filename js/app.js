@@ -111,7 +111,7 @@
     if (r >= NUCLEO.RANGO.profesor) {
       ['academia', 'personas', 'comunicacion', 'negocio', 'sistema'].forEach(function (g) {
         var items = NUCLEO.TABLAS.filter(function (x) { return NUCLEO.ESQUEMA[x].grupo === g && x !== 'permisos' && puede(x, 'V'); })
-          .map(function (x) { return { ruta: 'datos/' + x, icono: 'tabla', texto: t('tabla.' + x) }; });
+          .map(function (x) { return { ruta: 'datos/' + x, icono: x, texto: t('tabla.' + x) }; });
         if (g === 'sistema') {
           if (puede('config', 'E')) items.unshift({ ruta: 'apariencia', icono: 'apariencia', texto: t('menu.apariencia') });
           if (puede('permisos', 'V')) items.push({ ruta: 'permisos', icono: 'permisos', texto: t('menu.permisos') });
@@ -131,8 +131,9 @@
 
     var lateral = h('nav', { clase: 'lateral', id: 'lateral', 'aria-label': t('menu.principal') },
       h('a', { clase: 'marca-portal', href: '#/' }, UI.imagen(E.config.logo_url, '', 'logo', t('hueco.logo')), h('span', {}, E.config.nombre_portal)),
-      grupos.map(function (g) {
-        return h('div', { clase: 'grupo-menu' }, h('p', {}, g.titulo), h('ul', {}, g.items.map(function (x) {
+      grupos.map(function (g, i) {
+        var abierto = i === 0 || g.items.some(function (x) { return x.ruta === clave; });
+        return h('details', { clase: 'grupo-menu', open: abierto }, h('summary', {}, g.titulo), h('ul', {}, g.items.map(function (x) {
           return h('li', {}, h('a', { href: '#/' + x.ruta, 'aria-current': x.ruta === clave ? 'page' : null }, UI.icono(x.icono), h('span', {}, x.texto)));
         })));
       }));
@@ -149,7 +150,10 @@
     lateral.addEventListener('keydown', function (e) { if (e.key === 'Escape') abrir(false); });
 
     var nuevas = VISTAS.filas('notificaciones').filter(function (n) { return n.persona_id === E.yo.id && n.estado === 'nueva'; }).length;
-    var cabecera = h('header', { clase: 'barra-superior' }, boton, h('h1', {}, item.texto),
+    var impacto = VISTAS.inmersivo(E.config);
+    var grupo = grupos.filter(function (g) { return g.items.indexOf(item) >= 0; })[0];
+    var cabecera = h('header', { clase: 'barra-superior' }, boton,
+      impacto ? h('p', { clase: 'miga' }, h('span', {}, grupo.titulo), h('strong', {}, item.texto)) : h('h1', {}, item.texto),
       h('div', { clase: 'usuario' },
         h('a', { clase: 'boton plano campana', href: '#/panel', 'aria-label': nuevas + ' ' + t('panel.notificaciones') }, UI.icono('campana'), nuevas ? h('span', { clase: 'globo' }, nuevas) : null),
         h('span', { clase: 'quien' }, h('strong', {}, E.yo.nombre), UI.chip(t('rol.' + E.yo.rol), 'acento')),
@@ -163,7 +167,8 @@
     };
     return h('div', { clase: 'armazon' }, lateral, velo, h('div', { clase: 'principal' },
       DATOS.demo ? h('p', { clase: 'cinta' }, t('demo.aviso')) : null,
-      cabecera, h('main', { id: 'contenido', tabindex: -1 }, vistas[actual]())));
+      cabecera, h('main', { id: 'contenido', tabindex: -1 },
+        impacto ? VISTAS.cabeceraVista(actual, parametro, item.texto, grupo.titulo) : null, vistas[actual]())));
   }
 
   // ---------- Ingreso ----------
@@ -216,6 +221,9 @@
     var scroll = window.scrollY;
     rutaAnterior = location.hash;
     document.querySelectorAll('dialog').forEach(function (d) { if (!misma) d.remove(); });
+    // el interior toma el estilo de impacto; la portada y el ingreso ya traen el suyo
+    var interior = !!E.yo && ['', 'ingresar', 'privacidad'].indexOf(vista) < 0 && VISTAS.inmersivo(E.config);
+    ['interior', 'noche', 'inmersivo'].forEach(function (c) { document.body.classList.toggle(c, interior); });
 
     var poner = function (nodo) {
       raiz.textContent = '';
