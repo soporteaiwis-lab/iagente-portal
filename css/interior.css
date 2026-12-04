@@ -145,3 +145,74 @@ body.interior::before { content: ""; position: fixed; inset: -20%; z-index: -1; 
 @media (max-width: 700px) {
   .interior .tabla-caja table:not(.matriz) tr { border-bottom-color: rgba(255, 255, 255, .16); }
 }
+
+/* ---------- Menú: siempre se sabe dónde estás ---------- */
+.armazon .lateral { overscroll-behavior: contain; scrollbar-width: thin; }
+.armazon .grupo-menu a:focus-visible, .armazon .grupo-menu summary:focus-visible { outline-offset: -3px; }
+/* al abrir en el celular se hace visible de inmediato, para poder recibir el foco */
+.armazon .lateral.abierto { transition: transform .2s ease; }
+.armazon .grupo-menu a[aria-current="page"]::after { content: ""; width: 8px; height: 8px; margin-left: auto; flex: none; border-radius: 50%; background: currentColor; }
+.armazon .grupo-menu:has([aria-current="page"]) > summary { color: var(--primario); }
+
+/* ---------- Escritorio compacto: a 100 % tiene que verse completo ---------- */
+@media (min-width: 1024px) {
+  html:has(.armazon) { font-size: 15px; }
+  .armazon, body:has(.armazon) > .dialogo { --e4: 12px; --e5: 16px; --e6: 20px; --e7: 32px; font-size: 14.5px; line-height: 1.5; }
+  .armazon { grid-template-columns: 232px minmax(0, 1fr); }
+  .armazon .principal main { max-width: 1520px; padding: 16px 20px 32px; }
+  .armazon .barra-superior { padding-block: 4px; }
+  .armazon .lateral { padding: 10px; }
+  .armazon .marca-portal .logo { width: 36px; height: 36px; }
+  .armazon details.grupo-menu summary { min-height: 32px; margin-top: 2px; }
+  .armazon .grupo-menu a { font-size: .95rem; }
+  .armazon .boton.grande { min-height: 42px; padding: 0 var(--e5); font-size: 1rem; }
+  .armazon .vista { gap: 14px; }
+
+  /* Cabecera de sección en una franja; la de Inicio un poco más alta */
+  .armazon .portada-vista { min-height: 0; margin-bottom: 14px; padding: 12px 20px; border-radius: 16px; gap: var(--e4); }
+  .armazon .portada-texto { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+  .armazon .portada-texto .sobre { display: none; }
+  .armazon .portada-texto h1 { font-size: 1.6rem; margin: 0; }
+  .armazon .portada-texto .bajada { margin: 0; flex: 1 1 260px; max-width: none; }
+  .armazon .portada-texto .acciones { margin-left: auto; }
+  .armazon .portada-vista .orbe-caja { flex: 0 0 110px; }
+  .armazon .portada-vista .orbe-vista { height: 64px; }
+  .armazon .portada-vista.grande { padding: 18px 24px; }
+  .armazon .portada-vista.grande .portada-texto { display: block; }
+  .armazon .portada-vista.grande .sobre { display: block; margin-bottom: 4px; }
+  .armazon .portada-vista.grande h1 { font-size: 2.1rem; margin-bottom: 4px; }
+  .armazon .portada-vista.grande .bajada { margin-bottom: 12px; }
+  .armazon .portada-vista.grande .orbe-caja { flex: 0 0 240px; }
+  .armazon .portada-vista.grande .orbe-vista { height: 140px; }
+
+  /* Indicadores en una fila baja */
+  .armazon .datos { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--e4); }
+  .armazon .dato { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-content: center; align-items: center; padding: 10px 16px; }
+  .armazon .dato-icono { grid-row: span 2; margin: 0; }
+  .armazon .dato .cifra { font-size: 1.7rem; }
+
+  .armazon .tarjetas { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .armazon .tarjeta .portada { aspect-ratio: 16 / 5; }
+  .armazon .linea-tiempo { gap: var(--e2); }
+  .armazon .linea-tiempo li { padding: var(--e2) var(--e3); }
+  .armazon .fecha-caja { width: 46px; height: 46px; }
+  .armazon .fecha-caja strong { font-size: 1.1rem; }
+  .armazon .panel .camino { height: clamp(200px, 30vh, 300px); }
+  .armazon .camino-pie { padding: var(--e2) var(--e3); }
+
+  /* Grillas: filas bajas y filtros en una línea */
+  .armazon th, .armazon td { padding: 4px 10px; }
+  .armazon td { height: 44px; }
+  .armazon td.c-fecha, .armazon td.c-hora, .armazon td.c-numero { white-space: nowrap; }
+  .armazon .herramientas .busca { flex: 1 1 150px; }
+  .armazon .herramientas select { max-width: 210px; }
+
+  .dialogo { width: min(900px, calc(100vw - 48px)); }
+  .armazon .mes-celda { min-height: 62px; }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .armazon, body:has(.armazon) > .dialogo { --toque: 36px; }
+}
+@media (min-width: 1200px) {
+  .armazon .calendario-vista { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
+}

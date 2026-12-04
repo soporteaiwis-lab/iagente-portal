@@ -131,9 +131,9 @@
 
     var lateral = h('nav', { clase: 'lateral', id: 'lateral', 'aria-label': t('menu.principal') },
       h('a', { clase: 'marca-portal', href: '#/' }, UI.imagen(E.config.logo_url, '', 'logo', t('hueco.logo')), h('span', {}, E.config.nombre_portal)),
-      grupos.map(function (g, i) {
-        var abierto = i === 0 || g.items.some(function (x) { return x.ruta === clave; });
-        return h('details', { clase: 'grupo-menu', open: abierto }, h('summary', {}, g.titulo), h('ul', {}, g.items.map(function (x) {
+      grupos.map(function (g) {
+        var abierto = g.items.some(function (x) { return x.ruta === clave; });
+        return h('details', { clase: 'grupo-menu', name: 'menu', open: abierto }, h('summary', {}, g.titulo), h('ul', {}, g.items.map(function (x) {
           return h('li', {}, h('a', { href: '#/' + x.ruta, 'aria-current': x.ruta === clave ? 'page' : null }, UI.icono(x.icono), h('span', {}, x.texto)));
         })));
       }));
@@ -145,7 +145,8 @@
       lateral.classList.toggle('abierto', si);
       velo.classList.toggle('abierto', si);
       boton.setAttribute('aria-expanded', String(si));
-      if (si) lateral.querySelector('a').focus(); else boton.focus();
+      if (si) { (lateral.querySelector('[aria-current="page"]') || lateral.querySelector('a')).focus(); mostrarElegido(lateral); }
+      else boton.focus();
     }
     lateral.addEventListener('keydown', function (e) { if (e.key === 'Escape') abrir(false); });
 
@@ -169,6 +170,15 @@
       DATOS.demo ? h('p', { clase: 'cinta' }, t('demo.aviso')) : null,
       cabecera, h('main', { id: 'contenido', tabindex: -1 },
         impacto ? VISTAS.cabeceraVista(actual, parametro, item.texto, grupo.titulo) : null, vistas[actual]())));
+  }
+
+  // El menú se vuelve a dibujar en cada cambio: lo elegido siempre debe quedar a la vista
+  function mostrarElegido(lateral) {
+    var a = lateral.querySelector('[aria-current="page"]');
+    if (!a) return;
+    var item = a.getBoundingClientRect(), caja = lateral.getBoundingClientRect(), margen = 48;
+    if (item.top < caja.top + margen) lateral.scrollTop -= caja.top + margen - item.top;
+    else if (item.bottom > caja.bottom - margen) lateral.scrollTop += item.bottom - caja.bottom + margen;
   }
 
   // ---------- Ingreso ----------
@@ -226,15 +236,19 @@
     ['interior', 'noche', 'inmersivo'].forEach(function (c) { document.body.classList.toggle(c, interior); });
 
     var poner = function (nodo) {
+      var previo = raiz.querySelector('.lateral');
+      var posicionMenu = previo ? previo.scrollTop : 0;
       raiz.textContent = '';
       raiz.appendChild(nodo);
       raiz.setAttribute('aria-busy', 'false');
-      if (conservar && misma) window.scrollTo(0, scroll);
+      if (conservar && misma) window.scrollTo({ top: scroll, behavior: 'instant' });
       else {
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         var c = document.getElementById('contenido');
         if (c) c.focus({ preventScroll: true });
       }
+      var lateral = raiz.querySelector('.lateral');
+      if (lateral) { lateral.scrollTop = posicionMenu; mostrarElegido(lateral); }
     };
 
     if (vista === '' || vista === 'ingresar' || vista === 'privacidad') {
