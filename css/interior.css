@@ -13,7 +13,7 @@ details.grupo-menu[open] summary::after { transform: rotate(45deg); }
   background: color-mix(in srgb, var(--ruta, var(--primario)) 18%, transparent); border: 1px solid color-mix(in srgb, var(--ruta, var(--primario)) 60%, transparent); }
 .fecha-caja strong { font: 700 1.35rem var(--f-titulo); font-variant-numeric: tabular-nums; }
 .fecha-caja small { font: 700 .7rem var(--f-mono); text-transform: uppercase; }
-.clase-tarjeta { border-top: 4px solid var(--ruta, var(--primario)); }
+.clase-tarjeta { border-color: color-mix(in srgb, var(--ruta, var(--primario)) 55%, transparent); }
 .clase-tarjeta .tarjeta-cabeza { align-items: flex-start; }
 .clase-tarjeta .tarjeta-cabeza .meta { margin: var(--e1) 0 0; }
 .partes { margin: 0; display: grid; gap: var(--e1); }
@@ -22,7 +22,7 @@ details.grupo-menu[open] summary::after { transform: rotate(45deg); }
 
 .linea-tiempo { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e3); }
 .linea-tiempo li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); padding: var(--e3); border-radius: var(--radio-s);
-  border: 1px solid var(--linea); border-left: 4px solid var(--ruta, var(--primario)); }
+  border: 1px solid color-mix(in srgb, var(--ruta, var(--primario)) 55%, transparent); }
 .linea-tiempo li > div { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
 .linea-tiempo strong { display: block; }
 
@@ -95,12 +95,9 @@ body.interior::before { content: ""; position: fixed; inset: -20%; z-index: -1; 
 /* Superficies de vidrio */
 .interior .panel, .interior .tarjeta, .interior .dato, .interior .tabla-caja { background: rgba(22, 17, 38, .72); border-color: rgba(255, 255, 255, .14);
   backdrop-filter: blur(14px); box-shadow: 0 22px 50px -36px rgba(0, 0, 0, .9); }
-.interior .panel > .panel-cabeza h2 { position: relative; padding-left: var(--e4); }
-.interior .panel > .panel-cabeza h2::before { content: ""; position: absolute; left: 0; top: .12em; bottom: .12em; width: 4px; border-radius: 4px;
-  background: linear-gradient(var(--brillo-3), var(--brillo-2)); }
 .interior .tarjeta { transition: transform .18s ease-out, border-color .18s ease; }
 .interior .tarjeta:not(.holo):hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--ruta, var(--primario)) 70%, transparent); }
-.interior .tarjeta.ruta { border-top: 4px solid var(--ruta, var(--primario)); }
+.interior .tarjeta.ruta, .interior .tarjeta.clase-tarjeta { border-width: 1px; border-color: color-mix(in srgb, var(--ruta, var(--primario)) 55%, transparent); }
 .interior .tarjeta .portada { border-radius: var(--radio-s); }
 
 .interior .datos { grid-template-columns: repeat(auto-fit, minmax(min(200px, 45%), 1fr)); gap: var(--e4); }
