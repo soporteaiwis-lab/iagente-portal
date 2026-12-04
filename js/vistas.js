@@ -902,12 +902,12 @@ var VISTAS = (function () {
     if (p.eventos.length) main.appendChild(bloque('publico.eventos', p.eventos.map(function (e) {
       return h('article', { clase: 'tarjeta' }, h('h3', {}, e.titulo),
         h('p', { clase: 'meta' }, [UI.opcion(e.tipo), e.fecha || t('sin.fecha'), e.hora].filter(Boolean).join(' · ')),
-        h('div', { clase: 'acciones' }, enlace(t('boton.abrir'), e.enlace, { icono: 'enlace' })));
+        e.enlace ? h('div', { clase: 'acciones' }, enlace(t('boton.abrir'), e.enlace, { icono: 'enlace' })) : null);
     })));
     if (p.productos.length) main.appendChild(bloque('publico.productos', p.productos.map(function (x) {
       return h('article', { clase: 'tarjeta' }, UI.imagen(x.imagen_url, '', 'portada', t('hueco.imagen')), h('h3', {}, x.nombre), h('p', {}, x.descripcion),
         h('p', { clase: 'precio' }, x.precio !== '' ? [x.moneda || cfg.moneda, Number(x.precio).toLocaleString('es-CL')].join(' ') : t('hueco.precio')),
-        h('div', { clase: 'acciones' }, enlace(t('boton.abrir'), x.url, { icono: 'enlace' })));
+        x.url ? h('div', { clase: 'acciones' }, enlace(t('boton.abrir'), x.url, { icono: 'enlace' })) : null);
     })));
     main.appendChild(inscripcion(p));
     raiz.appendChild(main);
