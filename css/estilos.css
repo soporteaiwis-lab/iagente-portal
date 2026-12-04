@@ -297,3 +297,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--acento) 12%, transparent);
 .legal p, .legal li { overflow-wrap: anywhere; }
 .legal ul { padding-left: 1.25rem; }
 
+/* En pantallas chicas el botón flotante queda solo con el icono (el texto sigue para lectores de pantalla) */
+@media (max-width: 640px) {
+  .publico .pausa-fx { width: 44px; height: 44px; min-width: 0; padding: 0; justify-content: center; border-radius: 50%; opacity: .9; }
+  .publico .pausa-fx span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
