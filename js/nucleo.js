@@ -208,11 +208,11 @@ var NUCLEO = (function () {
       whatsapp: 'WhatsApp', telegram: 'Telegram', app: 'Aviso en el portal', sms: 'SMS', prospecto: 'Prospecto',
       invitada: 'Invitada', en_sesiones: 'En sesiones', propuesta: 'Propuesta', cliente: 'Cliente', disponible: 'Disponible',
       regalado: 'Regalado', usado: 'Usado', vencido: 'Vencido', api: 'Conectado por API', gemini: 'Gemini', openai: 'OpenAI',
-      claude: 'Claude', si: 'Sí', no: 'No' },
+      claude: 'Claude', si: 'Sí', no: 'No', inmersivo: 'Inmersivo', clasico: 'Clásico' },
     config: { nombre_portal: 'Nombre del portal', logo_url: 'Logo (enlace a imagen)', color_primario: 'Color principal',
       color_acento: 'Color de acento', color_fondo: 'Color de fondo', color_texto: 'Color del texto',
       google_client_id: 'ID de cliente de Google', correo_contacto: 'Correo de contacto', whatsapp_contacto: 'WhatsApp de contacto',
-      mostrar_universo: 'Mostrar efectos gráficos (si / no)', visual_estilo: 'Estilo del portal (inmersivo / clasico)',
+      mostrar_universo: 'Mostrar efectos gráficos', visual_estilo: 'Estilo del portal',
       recorrido_pasos: 'Pasos del recorrido en la portada (0 a 8)', color_noche: 'Color del fondo oscuro', color_brillo_1: 'Brillo tornasol 1',
       color_brillo_2: 'Brillo tornasol 2', color_brillo_3: 'Brillo tornasol 3', color_luz: 'Luz de las ampolletas', moneda: 'Moneda', recordatorio_horas: 'Horas de anticipación del recordatorio',
       ia_limite_diario: 'Consultas IA por persona al día', max_inscripciones_hora: 'Máximo de inscripciones por hora' }
@@ -269,6 +269,11 @@ var NUCLEO = (function () {
     'vista.agentes': 'Asistentes para aprender y preparar clases.', 'vista.red': 'Cómo se conectan rutas, cursos y personas.',
     'vista.perfil': 'Tus datos y preferencias.', 'vista.apariencia': 'Nombre, colores, logo y textos del portal.',
     'vista.permisos': 'Qué puede hacer cada rol.', 'vista.datos': 'Crea, busca, edita, importa y exporta.',
+    'boton.poner_fecha': 'Poner fecha', 'boton.programar': 'Programar clases', 'boton.hoy': 'Hoy', 'boton.ir_proxima': 'Ir a la próxima fecha',
+    'calendario.otros': 'Otros cursos', 'programar.ayuda': 'Pone fecha a las clases pendientes de este curso, una detrás de otra.',
+    'programar.primera': 'Fecha de la primera clase', 'programar.cada': 'Repetir cada (días)',
+    'asistencia.sin_matriculados': 'Este curso todavía no tiene estudiantes matriculados',
+    'aceptar.sin_cursos': 'No hay cursos disponibles para esta ruta',
     'estado_ia.reposo': 'En reposo', 'estado_ia.escuchando': 'Escuchando', 'estado_ia.buscando': 'Buscando',
     'estado_ia.pensando': 'Pensando', 'estado_ia.resolviendo': 'Resolviendo', 'estado_ia.tejiendo': 'Tejiendo',
     'estado_ia.componiendo': 'Componiendo', 'estado_ia.respirando': 'Respirando', 'estado_ia.formando': 'Formando', 'hueco.logo': '[Logo]', 'hueco.imagen': '[Aquí va la imagen]',
@@ -294,6 +299,10 @@ var NUCLEO = (function () {
     for (var i = 0; i < filas.length; i++) if (filas[i].id === id) return filas[i];
     return null;
   }
+  function dosCifras(n) { return ('0' + Number(n)).slice(-2); }
+  // Fecha de hoy en Chile (el servidor trabaja en hora universal; de noche daría el día siguiente)
+  function hoy() { return new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10); }
+  function nombreCampo(n) { return NOMBRES.campo[n] || n; }
   function esBool(v) { return v === true || /^(true|verdadero|si|sí|1)$/i.test(String(v)); }
   function copia(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; }
   function campo(tabla, n) {
@@ -470,23 +479,31 @@ var NUCLEO = (function () {
     if (c.t === 'numero') {
       if (v === '') return '';
       var n = Number(v);
-      if (!isFinite(n)) falla('dato', 'Número no válido en ' + c.n);
+      if (!isFinite(n)) falla('dato', 'Número no válido en ' + nombreCampo(c.n));
       return n;
     }
     v = String(v).trim();
     var maximo = c.t === 'largo' ? 20000 : 600;
-    if (v.length > maximo) falla('dato', 'Texto demasiado largo en ' + c.n);
+    if (v.length > maximo) falla('dato', 'Texto demasiado largo en ' + nombreCampo(c.n));
     if (v === '') return '';
-    if (c.t === 'url' && !/^https?:\/\/[^\s<>"']+$/i.test(v)) falla('dato', 'El enlace debe empezar con http:// o https:// (' + c.n + ')');
+    if (c.t === 'url' && !/^https?:\/\/[^\s<>"']+$/i.test(v)) falla('dato', 'El enlace debe empezar con http:// o https:// (' + nombreCampo(c.n) + ')');
     if (c.t === 'correo') {
       v = v.toLowerCase();
       if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(v)) falla('dato', 'Correo no válido');
     }
-    if (c.t === 'fecha' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) falla('dato', 'Fecha no válida (AAAA-MM-DD) en ' + c.n);
-    if (c.t === 'hora' && !/^\d{1,2}:\d{2}$/.test(v)) falla('dato', 'Hora no válida (HH:MM) en ' + c.n);
-    if (c.t === 'hora' && v.length === 4) v = '0' + v;
-    if (c.t === 'color' && !/^#[0-9a-f]{6}$/i.test(v)) falla('dato', 'Color no válido en ' + c.n);
-    if (c.t === 'lista' && c.op.indexOf(v) < 0) falla('dato', 'Valor no permitido en ' + c.n);
+    if (c.t === 'fecha') {
+      var local = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(v); // como la guarda Excel en Chile: día-mes-año
+      if (local) v = local[3] + '-' + dosCifras(local[2]) + '-' + dosCifras(local[1]);
+      var dia = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00:00Z') : null;
+      if (!dia || isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== v) falla('dato', 'Fecha no válida (AAAA-MM-DD) en ' + nombreCampo(c.n));
+    }
+    if (c.t === 'hora') {
+      var hm = /^(\d{1,2}):(\d{2})(:\d{2})?$/.exec(v);
+      if (!hm || Number(hm[1]) > 23 || Number(hm[2]) > 59) falla('dato', 'Hora no válida (HH:MM) en ' + nombreCampo(c.n));
+      v = dosCifras(hm[1]) + ':' + hm[2];
+    }
+    if (c.t === 'color' && !/^#[0-9a-f]{6}$/i.test(v)) falla('dato', 'Color no válido en ' + nombreCampo(c.n));
+    if (c.t === 'lista' && c.op.indexOf(v) < 0) falla('dato', 'Valor no permitido en ' + nombreCampo(c.n));
     return v;
   }
 
@@ -535,7 +552,8 @@ var NUCLEO = (function () {
     if (tabla === 'entregas' && yo.rol === 'alumno') {
       fila.persona_id = yo.id;
       if (fila.grupo_id && !x.grupos[fila.grupo_id]) falla('alcance', 'No perteneces a ese grupo');
-      if (!previo) fila.estado = 'entregada';
+      fila.estado = 'entregada'; // si la corrige, vuelve a quedar por revisar
+      if (!fila.url && !fila.texto) falla('dato', 'Agrega un enlace o escribe tu respuesta');
     }
     if (tabla === 'mensajes' && !previo) { fila.autor_id = yo.id; fila.fecha = new Date().toISOString(); }
     if (tabla === 'notificaciones' && !previo) { fila.fecha = new Date().toISOString(); fila.estado = fila.estado || 'nueva'; }
@@ -556,7 +574,7 @@ var NUCLEO = (function () {
     }
 
     ESQUEMA[tabla].campos.forEach(function (c) {
-      if (c.req && (fila[c.n] === undefined || fila[c.n] === '')) falla('dato', 'Falta completar: ' + c.n);
+      if (c.req && (fila[c.n] === undefined || fila[c.n] === '')) falla('dato', 'Falta completar: ' + nombreCampo(c.n));
     });
 
     if (!miPerfil) {
@@ -570,9 +588,9 @@ var NUCLEO = (function () {
       var v = fila[c.n];
       if (c.t !== 'ref' || !v || (previo && previo[c.n] === v) || c.auto) return;
       var destino = buscar(db, c.ref, v);
-      if (!destino) falla('dato', 'Referencia inexistente en ' + c.n);
+      if (!destino) falla('dato', 'Referencia inexistente en ' + nombreCampo(c.n));
       if (rango >= RANGO.admin || v === yo.id) return;
-      if (!enAlcance(db, x, c.ref, destino, false)) falla('alcance', 'No puedes usar ese registro en ' + c.n);
+      if (!enAlcance(db, x, c.ref, destino, false)) falla('alcance', 'No puedes usar ese registro en ' + nombreCampo(c.n));
     });
 
     var unico = ESQUEMA[tabla].unico;
@@ -604,7 +622,7 @@ var NUCLEO = (function () {
       if (otra === 'bitacora') return;
       ESQUEMA[otra].campos.forEach(function (c) {
         if (c.ref === tabla && db.all(otra).some(function (o) { return o[c.n] === id; })) {
-          falla('en_uso', 'No se puede eliminar: tiene registros asociados en ' + otra);
+          falla('en_uso', 'No se puede eliminar: tiene registros asociados en ' + NOMBRES.tabla[otra]);
         }
       });
     });
@@ -633,21 +651,25 @@ var NUCLEO = (function () {
     var config = {}, textos = {};
     db.all('config').forEach(function (c) { if (esBool(c.publico)) config[c.clave] = c.valor; });
     db.all('textos').forEach(function (t) { textos[t.clave] = t.valor; });
+    var rutasVisibles = {};
+    db.all('rutas').forEach(function (r) { if (esBool(r.publica)) rutasVisibles[r.id] = true; });
+    var desde = hoy();
     var solo = function (tabla, filtro, campos) {
       return db.all(tabla).filter(filtro).map(function (f2) { return elegir(f2, campos); });
     };
     return {
       config: config, textos: textos,
       rutas: solo('rutas', function (r) { return esBool(r.publica); }, ['nombre', 'descripcion', 'color', 'imagen_url', 'orden']),
-      cohortes: solo('cohortes', function (c) { return esBool(c.publica) && c.estado !== 'cerrada'; }, ['nombre', 'ruta_id', 'inicio', 'dia', 'hora', 'cupo']),
-      eventos: solo('eventos', function (e) { return esBool(e.publico); }, ['titulo', 'tipo', 'fecha', 'hora', 'enlace']),
+      cohortes: solo('cohortes', function (c) { return esBool(c.publica) && c.estado !== 'cerrada' && c.estado !== 'borrador' && rutasVisibles[c.ruta_id]; },
+        ['nombre', 'ruta_id', 'inicio', 'dia', 'hora', 'cupo']),
+      eventos: solo('eventos', function (e) { return esBool(e.publico) && (!e.fecha || e.fecha >= desde); }, ['titulo', 'tipo', 'fecha', 'hora', 'enlace']),
       productos: solo('productos', function (p) { return esBool(p.publico); }, ['nombre', 'descripcion', 'precio', 'moneda', 'url', 'imagen_url'])
     };
   }
 
   function inscribir(db, datos) {
     datos = datos || {};
-    var fila = { id: nuevoId('inscripciones'), estado: 'nueva', fecha: new Date().toISOString().slice(0, 10) };
+    var fila = { id: nuevoId('inscripciones'), estado: 'nueva', fecha: hoy() };
     ESQUEMA.inscripciones.campos.forEach(function (c) {
       if (c.n === 'estado' || c.n === 'fecha') return;
       fila[c.n] = validarValor(c, datos[c.n]);
@@ -671,6 +693,10 @@ var NUCLEO = (function () {
     if (!enAlcance(db, x, 'inscripciones', ins, true) || !enAlcance(db, x, 'cohortes', coh, true)) falla('alcance', 'No es de tu área');
     var persona = db.all('personas').filter(function (p) { return p.correo === ins.correo; })[0];
     if (persona && persona.rol !== 'alumno' && x.rango < RANGO.admin) falla('permiso', 'Ese correo es del equipo: lo matricula administración');
+    var previa = persona && db.all('matriculas').filter(function (m) { return m.persona_id === persona.id && m.cohorte_id === cohorteId; })[0];
+    var dentro = previa && (previa.estado === 'activa' || previa.estado === 'completada');
+    var ocupados = db.all('matriculas').filter(function (m) { return m.cohorte_id === cohorteId && m.estado === 'activa'; }).length;
+    if (!dentro && Number(coh.cupo) > 0 && ocupados >= Number(coh.cupo)) falla('cupo', 'El curso ya completó sus cupos. Sube el cupo o elige otro curso.');
     if (!persona) {
       persona = normalizar('personas', { id: nuevoId('personas'), nombre: ins.nombre, correo: ins.correo, rol: 'alumno', estado: 'activa',
         whatsapp: ins.whatsapp, comuna: ins.comuna, oficio: ins.oficio, notif_correo: true, consent_datos: ins.consent_datos,
@@ -678,12 +704,16 @@ var NUCLEO = (function () {
       db.insert('personas', persona);
       anotar(db, yo, 'crear', 'personas', persona.id);
     }
-    var existe = db.all('matriculas').some(function (m) { return m.persona_id === persona.id && m.cohorte_id === cohorteId; });
-    if (!existe) {
+    if (!previa) {
       var m = normalizar('matriculas', { id: nuevoId('matriculas'), persona_id: persona.id, cohorte_id: cohorteId, estado: 'activa',
-        pagado: false, fecha: new Date().toISOString().slice(0, 10) });
+        pagado: false, fecha: hoy() });
       db.insert('matriculas', m);
       anotar(db, yo, 'crear', 'matriculas', m.id);
+    } else if (!dentro) {
+      var vuelta = copia(previa);
+      vuelta.estado = 'activa';
+      db.update('matriculas', previa.id, normalizar('matriculas', vuelta));
+      anotar(db, yo, 'editar', 'matriculas', previa.id);
     }
     var cambiada = copia(ins);
     cambiada.estado = 'aceptada';

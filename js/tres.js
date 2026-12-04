@@ -25,11 +25,33 @@ var TRES = (function () {
     return { nodos: nodos, enlaces: enlaces };
   }
 
+  // Etiquetas sin pisarse: se prueba sobre el punto, debajo y cada vez más lejos.
+  // Cada una es { x, y, r (radio del punto), w, h }; devuelve la caja elegida para cada una.
+  function acomodar(etiquetas, ancho, alto) {
+    var puestas = [];
+    var choca = function (c) {
+      return puestas.some(function (o) { return c.x < o.x + o.w && o.x < c.x + c.w && c.y < o.y + o.h && o.y < c.y + c.h; });
+    };
+    return etiquetas.map(function (e) {
+      var x = Math.max(2, Math.min(ancho - e.w - 2, e.x - e.w / 2));
+      var caja;
+      for (var paso = 0; paso < 16; paso++) {
+        var salto = Math.floor(paso / 2) * (e.h + 3);
+        var y = paso % 2 ? e.y + e.r + 6 + salto : e.y - e.r - 6 - e.h - salto;
+        caja = { x: x, y: Math.max(2, Math.min(alto - e.h - 2, y)), w: e.w, h: e.h };
+        if (!choca(caja)) break;
+      }
+      puestas.push(caja);
+      return caja;
+    });
+  }
+
   function crear(canvas, grafo, opciones) {
     var ctx = canvas.getContext('2d');
     var puntos = ubicar(grafo.nodos);
     var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var giroY = 0.6, giroX = -0.35, pausado = quieto, arrastre = null, cuadro = 0, visible = true;
+    var enPantalla = [], sobre = null; // punto bajo el puntero: muestra su nombre
 
     function dibujar() {
       var ratio = window.devicePixelRatio || 1;
@@ -54,22 +76,51 @@ var TRES = (function () {
         ctx.strokeStyle = opciones.linea;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       });
+      p2.forEach(function (p) { p.r = (p.dato.nivel === 0 ? 10 : p.dato.nivel === 1 ? 6.5 : 4) * p.f; });
       p2.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (p) {
-        var r = (p.dato.nivel === 0 ? 10 : p.dato.nivel === 1 ? 6.5 : 4) * p.f;
         ctx.globalAlpha = Math.max(0.35, Math.min(1, 0.75 - p.z * 0.35));
-        ctx.fillStyle = p.dato.color || opciones.linea;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = p.dato.color || (p.dato.nivel === 2 ? opciones.texto : opciones.linea);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha *= 0.18;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.3, 0, Math.PI * 2); ctx.fill();
-        if (p.dato.nombre && p.dato.nivel === 0) {
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = opciones.texto;
-          ctx.font = '13px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(p.dato.nombre.slice(0, 32), p.x, p.y - r - 8);
-        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.3, 0, Math.PI * 2); ctx.fill();
       });
+      enPantalla = p2;
+      if (opciones.texto) rotular(p2, w, h);
+    }
+
+    // Nombres de las rutas (y del punto señalado), cada uno en su propia cajita
+    function rotular(p2, w, h) {
+      var con = p2.filter(function (p) { return p.dato.nombre && (p.dato.nivel === 0 || p.dato === sobre); });
       ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var textos = con.map(function (p) { var n = String(p.dato.nombre); return n.length > 34 ? n.slice(0, 33) + '…' : n; });
+      var cajas = acomodar(con.map(function (p, i) {
+        return { x: p.x, y: p.y, r: p.r, w: Math.ceil(ctx.measureText(textos[i]).width) + 16, h: 22 };
+      }), w, h);
+      con.forEach(function (p, i) {
+        var c = cajas[i], cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+        ctx.strokeStyle = p.dato.color || opciones.linea;
+        if (Math.abs(cy - p.y) > p.r + c.h + 8) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(cx, cy); ctx.stroke(); }
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = opciones.caja || '#FFFFFF';
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+        ctx.globalAlpha = 1;
+        ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        ctx.fillStyle = opciones.texto;
+        ctx.fillText(textos[i], cx, cy + 0.5);
+      });
+    }
+
+    function senalar(e) {
+      var c = canvas.getBoundingClientRect(), x = e.clientX - c.left, y = e.clientY - c.top, cerca = null, menor = 14;
+      enPantalla.forEach(function (p) {
+        var d = Math.hypot(p.x - x, p.y - y);
+        if (d < menor) { menor = d; cerca = p.dato; }
+      });
+      if (cerca !== sobre) { sobre = cerca; dibujar(); }
     }
 
     function tic() {
@@ -81,8 +132,9 @@ var TRES = (function () {
     canvas.addEventListener('pointerdown', function (e) { arrastre = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointerup', function () { arrastre = null; });
     canvas.addEventListener('pointercancel', function () { arrastre = null; });
+    canvas.addEventListener('pointerleave', function () { if (sobre) { sobre = null; dibujar(); } });
     canvas.addEventListener('pointermove', function (e) {
-      if (!arrastre) return;
+      if (!arrastre) return senalar(e);
       giroY += (e.clientX - arrastre.x) * 0.006;
       giroX = Math.max(-1.4, Math.min(1.4, giroX + (e.clientY - arrastre.y) * 0.004));
       arrastre = { x: e.clientX, y: e.clientY };
@@ -106,5 +158,6 @@ var TRES = (function () {
     };
   }
 
-  return { crear: crear, demoDecorativa: demoDecorativa };
+  return { crear: crear, demoDecorativa: demoDecorativa, acomodar: acomodar };
 })();
+if (typeof module !== 'undefined') module.exports = TRES;

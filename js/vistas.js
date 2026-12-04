@@ -23,7 +23,9 @@ var VISTAS = (function () {
     return ES[tabla].campos.filter(function (x) { return x.t === 'ref' && f[x.n]; }).slice(0, 2)
       .map(function (x) { return nombreDe(x.ref, f[x.n]); }).join(' · ') || f.id;
   }
+  function esFecha(def) { return def.t === 'fecha' || def.n === 'fecha'; }
   function mostrar(def, v) {
+    if (esFecha(def)) return UI.fecha(v);
     if (def.t === 'ref') return nombreDe(def.ref, v);
     if (def.t === 'bool') return v ? t('op.si') : t('op.no');
     if (def.t === 'lista') return v ? UI.opcion(v) : '';
@@ -37,6 +39,9 @@ var VISTAS = (function () {
     }
     if (def.t === 'ref') {
       var base = filas(def.ref);
+      // en docencia y coordinación solo se ofrecen personas del equipo
+      var minimo = { profesor_id: NUCLEO.RANGO.profesor, coordinador_id: NUCLEO.RANGO.coordinador }[def.n];
+      if (minimo) base = base.filter(function (p) { return NUCLEO.RANGO[p.rol] >= minimo; });
       return base.map(function (f) { return { v: f.id, l: titulo(def.ref, f) }; })
         .sort(function (a, b) { return a.l.localeCompare(b.l, 'es'); });
     }
@@ -154,7 +159,7 @@ var VISTAS = (function () {
     }
     cabeza.appendChild(acciones);
 
-    function texto(f) { return cols.map(function (c) { return mostrar(c, f[c.n]); }).join(' ').toLowerCase(); }
+    function texto(f) { return cols.map(function (c) { return mostrar(c, f[c.n]) + (esFecha(c) ? ' ' + f[c.n] : ''); }).join(' ').toLowerCase(); }
     function filtradas() {
       var q = s.buscar.trim().toLowerCase();
       var r = filas(tabla).filter(function (f) {
@@ -163,7 +168,8 @@ var VISTAS = (function () {
       });
       if (s.orden) {
         var def = NUCLEO.campo(tabla, s.orden);
-        r.sort(function (a, b) { return s.sentido * mostrar(def, a[s.orden]).localeCompare(mostrar(def, b[s.orden]), 'es', { numeric: true }); });
+        var orden = function (f) { return esFecha(def) ? String(f[s.orden] || '') : mostrar(def, f[s.orden]); };
+        r.sort(function (a, b) { return s.sentido * orden(a).localeCompare(orden(b), 'es', { numeric: true }); });
       } else if (tabla === 'bitacora') r.reverse();
       return r;
     }
@@ -248,10 +254,16 @@ var VISTAS = (function () {
   }
 
   function aceptar(inscripcion) {
-    var cohortes = filas('cohortes').filter(function (c) { return !inscripcion.ruta_id || c.ruta_id === inscripcion.ruta_id; });
+    var cohortes = filas('cohortes').filter(function (c) { return (!inscripcion.ruta_id || c.ruta_id === inscripcion.ruta_id) && c.estado !== 'cerrada'; })
+      .sort(function (a, b) { return (a.inicio || '9999').localeCompare(b.inicio || '9999') || String(a.nombre).localeCompare(String(b.nombre), 'es'); });
+    if (!cohortes.length) return UI.aviso(t('aceptar.sin_cursos'), 'mal');
+    var abiertos = cohortes.filter(enMarcha);
     var form = h('form', { clase: 'formulario' },
-      UI.campo({ n: 'cohorte', t: 'ref', req: true }, '', { etiqueta: t('campo.cohorte_id'),
-        opciones: cohortes.map(function (c) { return { v: c.id, l: c.nombre }; }) }),
+      UI.campo({ n: 'cohorte', t: 'ref', req: true }, abiertos.length === 1 ? abiertos[0].id : '', { etiqueta: t('campo.cohorte_id'),
+        opciones: cohortes.map(function (c) {
+          var van = filas('matriculas').filter(function (m) { return m.cohorte_id === c.id && m.estado === 'activa'; }).length;
+          return { v: c.id, l: c.nombre + (c.cupo ? ' (' + van + '/' + c.cupo + ')' : '') };
+        }) }),
       h('div', { clase: 'acciones' }, boton(t('boton.aceptar_inscripcion'), { tipo: 'submit', estilo: 'primario' })));
     var cerrar = UI.dialogo(inscripcion.nombre, form);
     form.addEventListener('submit', function (ev) {
@@ -267,9 +279,17 @@ var VISTAS = (function () {
     return filas('cohortes').filter(function (c) { return c.ruta_id === rutaId; })
       .sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }); });
   }
+  function enMarcha(c) { return c.estado === 'abierta' || c.estado === 'en_curso'; }
+  function todosLosCursos() { return [].concat.apply([], rutasOrdenadas().map(function (x) { return cursosDe(x.id); })); }
+  // Sin elegir nada se abre el curso con la clase más próxima; si no hay, uno abierto
+  function cursoPreferido(lista) {
+    var ids = {};
+    lista.forEach(function (c) { ids[c.id] = true; });
+    var proxima = proximas(Infinity).filter(function (c) { return ids[c.cohorte_id]; })[0];
+    return (proxima && buscar('cohortes', proxima.cohorte_id)) || lista.filter(enMarcha)[0] || lista[0];
+  }
   function cursoElegido(id) {
-    var todos = [].concat.apply([], rutasOrdenadas().map(function (x) { return cursosDe(x.id); }));
-    return buscar('cohortes', id) || todos[0] || filas('cohortes')[0];
+    return buscar('cohortes', id) || cursoPreferido(todosLosCursos()) || filas('cohortes')[0];
   }
   function rutaDe(curso) { return (curso && buscar('rutas', curso.ruta_id)) || {}; }
   function colorEstilo(color) { return /^#[0-9a-f]{6}$/i.test(color || '') ? '--ruta:' + color : null; }
@@ -295,7 +315,7 @@ var VISTAS = (function () {
     return h('article', { clase: 'tarjeta clase-tarjeta', style: colorEstilo(rutaDe(curso).color) },
       h('div', { clase: 'tarjeta-cabeza' }, bloqueFecha(c.fecha, c.numero), h('div', {},
         h('h3', {}, (c.numero ? c.numero + '. ' : '') + c.titulo),
-        h('p', { clase: 'meta' }, [c.fecha || t('sin.fecha'), c.hora || t('sin.hora'), UI.opcion(c.plataforma)].filter(Boolean).join(' · ')))),
+        h('p', { clase: 'meta' }, [UI.fecha(c.fecha) || t('sin.fecha'), c.hora || t('sin.hora'), UI.opcion(c.plataforma)].filter(Boolean).join(' · ')))),
       c.contenido ? contenidoClase(c.contenido) : null,
       !c.publicada ? chip(t('estado.borrador'), 'neutro') : null,
       h('div', { clase: 'acciones' },
@@ -353,7 +373,7 @@ var VISTAS = (function () {
       var c = proximas(1)[0];
       texto.appendChild(h('p', { clase: 'sobre' }, c ? t('inicio.proxima') + ' · ' + cuantoFalta(c.fecha) : cfg.nombre_portal));
       texto.appendChild(h('h1', {}, t('inicio.saludo') + ', ' + String(E.yo.nombre).split(' ')[0]));
-      texto.appendChild(h('p', { clase: 'bajada' }, c ? c.titulo + ' — ' + [nombreDe('cohortes', c.cohorte_id), c.fecha, c.hora].filter(Boolean).join(' · ') : t('inicio.sin_proxima')));
+      texto.appendChild(h('p', { clase: 'bajada' }, c ? c.titulo + ' — ' + [nombreDe('cohortes', c.cohorte_id), UI.fecha(c.fecha), c.hora].filter(Boolean).join(' · ') : t('inicio.sin_proxima')));
       if (c) acciones.appendChild(enlace(t('boton.entrar_clase'), c.enlace, { icono: 'video', estilo: 'primario grande' }));
       acciones.appendChild(h('a', { clase: 'boton grande', href: '#/aula' + (c ? '/' + c.cohorte_id : '') }, UI.icono('aula'), h('span', {}, t('inicio.ver_aula'))));
       estado = 'tejiendo';
@@ -363,7 +383,7 @@ var VISTAS = (function () {
       if (UI.urlSegura(ruta.imagen_url)) caja.appendChild(h('img', { clase: 'portada-foto', src: ruta.imagen_url, alt: '' }));
       texto.appendChild(h('p', { clase: 'sobre' }, ruta.nombre || grupo));
       texto.appendChild(h('h1', {}, curso.nombre));
-      texto.appendChild(h('p', { clase: 'bajada' }, [curso.inicio || t('sin.fecha'), curso.dia, curso.hora, UI.opcion(curso.estado)].filter(Boolean).join(' · ')));
+      texto.appendChild(h('p', { clase: 'bajada' }, [UI.fecha(curso.inicio) || t('sin.fecha'), curso.dia, curso.hora, UI.opcion(curso.estado)].filter(Boolean).join(' · ')));
     } else {
       var tabla = actual === 'datos' ? parametro : '';
       texto.appendChild(h('p', { clase: 'sobre' }, grupo));
@@ -413,13 +433,13 @@ var VISTAS = (function () {
     var lista = proximas(5);
     p1.appendChild(lista.length ? h('ol', { clase: 'linea-tiempo' }, lista.map(function (c) {
       return h('li', { style: colorEstilo(rutaDe(buscar('cohortes', c.cohorte_id)).color) }, bloqueFecha(c.fecha),
-        h('div', {}, h('strong', {}, c.titulo), h('span', { clase: 'meta' }, [nombreDe('cohortes', c.cohorte_id), c.fecha, c.hora].filter(Boolean).join(' · '))),
+        h('div', {}, h('strong', {}, c.titulo), h('span', { clase: 'meta' }, [nombreDe('cohortes', c.cohorte_id), UI.fecha(c.fecha), c.hora].filter(Boolean).join(' · '))),
         enlace(t('boton.entrar_clase'), c.enlace, { icono: 'video' }));
     })) : UI.vacio(t('inicio.sin_proxima')));
     dos.appendChild(p1);
 
     var lado = h('div', { clase: 'vista' });
-    var abiertos = filas('cohortes').filter(function (c) { return c.estado === 'abierta' || c.estado === 'en_curso'; });
+    var abiertos = filas('cohortes').filter(enMarcha);
     if (abiertos.length && rango() >= NUCLEO.RANGO.profesor) {
       var p3 = UI.seccion(t('inicio.abiertos'));
       p3.appendChild(h('ul', { clase: 'anillos' }, abiertos.map(function (c) {
@@ -454,7 +474,7 @@ var VISTAS = (function () {
           UI.urlSegura(x.imagen_url) ? h('img', { clase: 'portada', src: x.imagen_url, alt: '', loading: 'lazy' }) : h('span', { clase: 'portada sin-imagen', 'aria-hidden': 'true' }),
           h('h3', {}, x.nombre),
           h('p', { clase: 'meta' }, t('tabla.cohortes') + ': ' + cursos.length + (rango() >= NUCLEO.RANGO.profesor ? ' · ' + t('inicio.matriculados') + ': ' + inscritos : '')),
-          h('div', { clase: 'acciones' }, h('a', { clase: 'boton', href: '#/aula/' + cursos[0].id }, UI.icono('aula'), h('span', {}, t('inicio.ver_aula')))));
+          h('div', { clase: 'acciones' }, h('a', { clase: 'boton', href: '#/aula/' + cursoPreferido(cursos).id }, UI.icono('aula'), h('span', {}, t('inicio.ver_aula')))));
         return impacto ? EFECTOS.holo(tarjeta) : tarjeta;
       })));
       r.appendChild(sr);
@@ -470,12 +490,16 @@ var VISTAS = (function () {
     var conCursos = rutasOrdenadas().filter(function (x) { return cursosDe(x.id).length; });
     if (conCursos.length > 1) {
       r.appendChild(h('nav', { clase: 'pestanas rutas-nav', 'aria-label': t('tabla.rutas') }, conCursos.map(function (x) {
-        return h('a', { href: '#/aula/' + cursosDe(x.id)[0].id, 'aria-current': x.id === c.ruta_id ? 'true' : null, style: colorEstilo(x.color) }, x.nombre);
+        return h('a', { href: '#/aula/' + cursoPreferido(cursosDe(x.id)).id, 'aria-current': x.id === c.ruta_id ? 'true' : null, style: colorEstilo(x.color) }, x.nombre);
       })));
     }
     var hermanos = cursosDe(c.ruta_id).length ? cursosDe(c.ruta_id) : filas('cohortes');
-    r.appendChild(h('nav', { clase: 'pestanas', 'aria-label': t('tabla.cohortes') }, hermanos.map(function (x) {
-      return h('a', { href: '#/aula/' + x.id, 'aria-current': x.id === c.id ? 'page' : null }, x.nombre);
+    // tarjetas cortas: el módulo arriba y, debajo, cuándo parte y su estado
+    r.appendChild(h('nav', { clase: 'cursos-nav', 'aria-label': t('tabla.cohortes') }, hermanos.map(function (x) {
+      var modulo = buscar('modulos', x.modulo_id);
+      var corto = modulo && String(x.nombre).indexOf(modulo.titulo) === 0 ? modulo.titulo : x.nombre;
+      return h('a', { href: '#/aula/' + x.id, 'aria-current': x.id === c.id ? 'page' : null, title: x.nombre },
+        h('strong', {}, corto), h('span', {}, [UI.fecha(x.inicio) || t('sin.fecha'), UI.opcion(x.estado)].filter(Boolean).join(' · ')));
     })));
     var de = function (tabla) { return filas(tabla).filter(function (f) { return f.cohorte_id === c.id; }); };
     var docente = rango() >= NUCLEO.RANGO.profesor;
@@ -489,7 +513,7 @@ var VISTAS = (function () {
     r.appendChild(sc);
     if (clases.length && conEfectos(E.config)) {
       var hoy = new Date().toLocaleDateString('sv-SE');
-      var estaciones = clases.map(function (x) { return { titulo: x.titulo, detalle: x.fecha || t('sin.fecha'), lista: !!x.fecha && String(x.fecha) <= hoy }; });
+      var estaciones = clases.map(function (x) { return { titulo: x.titulo, detalle: UI.fecha(x.fecha) || t('sin.fecha'), lista: !!x.fecha && String(x.fecha) <= hoy }; });
       var pendiente = estaciones.map(function (x) { return x.lista; }).indexOf(false);
       var sp = UI.seccion(t('aula.recorrido'), inmersivo(E.config) ? null : botonPausa());
       sp.appendChild(camino(E.config, estaciones, t('aula.recorrido'), pendiente < 0 ? estaciones.length - 1 : pendiente));
@@ -508,8 +532,10 @@ var VISTAS = (function () {
           var grupo = ta.tipo === 'grupal' ? (de('grupos').filter(function (g) { return misGrupos.indexOf(g.id) >= 0; })[0] || {}).id : '';
           abrirFormulario('entregas', mia || null, { solo: ['url', 'texto'], fijos: { tarea_id: ta.id, grupo_id: grupo || '' } });
         } }));
-      } else lateral.push(h('a', { clase: 'boton', href: '#/datos/entregas' }, entregas.length + ' ' + t('tabla.entregas')));
-      return item(ta.titulo, [ta.instrucciones, ta.vence ? t('campo.vence') + ': ' + ta.vence : '', mia && mia.comentario, mia && mia.nota].filter(Boolean).join(' · '), lateral);
+      } else lateral.push(h('a', { clase: 'boton', href: '#/datos/entregas', onclick: function () { // se abre filtrada por esta tarea
+        rejillas.entregas = { buscar: '', orden: null, sentido: 1, pagina: 0, filtros: { tarea_id: ta.id } };
+      } }, entregas.length + ' ' + t('tabla.entregas')));
+      return item(ta.titulo, [ta.instrucciones, ta.vence ? t('campo.vence') + ': ' + UI.fecha(ta.vence) : '', mia && mia.comentario, mia && mia.nota].filter(Boolean).join(' · '), lateral);
     })));
     r.appendChild(st);
 
@@ -537,7 +563,7 @@ var VISTAS = (function () {
 
     var sm = UI.seccion(t('tabla.mensajes'));
     sm.appendChild(listaSimple(de('mensajes').slice(-30).map(function (m) {
-      return item(nombreDe('personas', m.autor_id), m.texto, puede('mensajes', 'X') ?
+      return item([nombreDe('personas', m.autor_id), UI.fecha(m.fecha)].filter(Boolean).join(' · '), m.texto, puede('mensajes', 'X') ?
         boton(t('boton.eliminar'), { icono: 'borrar', soloIcono: true, estilo: 'peligro-suave', alPulsar: function () { eliminarFila('mensajes', m); } }) : null);
     })));
     if (puede('mensajes', 'C')) {
@@ -553,13 +579,14 @@ var VISTAS = (function () {
   function calendario() {
     if (!mesVisto) { var n = new Date(); mesVisto = new Date(n.getFullYear(), n.getMonth(), 1); }
     var r = h('div', { clase: 'vista calendario-vista' });
-    var items = filas('clases').map(function (c) { return { fecha: c.fecha, hora: c.hora, titulo: c.titulo, enlace: c.enlace, min: c.duracion_min, tipo: 'clase' }; })
+    var items = filas('clases').map(function (c) { return { fecha: c.fecha, hora: c.hora, titulo: c.titulo, enlace: c.enlace, min: c.duracion_min, tipo: 'clase', clase: c }; })
       .concat(filas('eventos').map(function (e) { return { fecha: e.fecha, hora: e.hora, titulo: e.titulo, enlace: e.enlace, tipo: 'evento' }; }))
       .concat(filas('tareas').filter(function (x) { return x.vence; }).map(function (x) { return { fecha: x.vence, titulo: x.titulo, tipo: 'tarea' }; }));
     var a = mesVisto.getFullYear(), m = mesVisto.getMonth();
     var mover = function (d) { mesVisto = new Date(a, m + d, 1); E.pintar(); };
     var nombreMes = mesVisto.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
-    var s = UI.seccion(nombreMes, [boton(t('boton.anterior'), { alPulsar: function () { mover(-1); } }),
+    var irA = function (iso) { var f = iso ? new Date(iso + 'T12:00:00') : new Date(); mesVisto = new Date(f.getFullYear(), f.getMonth(), 1); E.pintar(); };
+    var s = UI.seccion(nombreMes, [boton(t('boton.anterior'), { alPulsar: function () { mover(-1); } }), boton(t('boton.hoy'), { alPulsar: function () { irA(); } }),
       boton(t('boton.siguiente'), { alPulsar: function () { mover(1); } })]);
     var rejilla = h('div', { clase: 'mes' });
     t('calendario.dias').split(',').forEach(function (d) { rejilla.appendChild(h('div', { clase: 'mes-dia-nombre' }, d)); });
@@ -581,21 +608,89 @@ var VISTAS = (function () {
     var lado = h('div', { clase: 'vista' });
     r.appendChild(lado);
     var fila = function (x) {
-      return item(x.titulo, [x.fecha || t('sin.fecha'), x.hora, t('calendario.' + x.tipo)].filter(Boolean).join(' · '), [
+      return item(x.titulo, [UI.fecha(x.fecha) || t('sin.fecha'), x.hora, t('calendario.' + x.tipo)].filter(Boolean).join(' · '), [
         x.fecha ? enlace(t('boton.calendario'), UI.calendarioGoogle(x.titulo, x.fecha, x.hora, x.min, x.enlace), { icono: 'calendario' }) : null,
         x.enlace ? enlace(t('boton.abrir'), x.enlace, { icono: 'enlace' }) : null]);
     };
     var sa = UI.seccion(t('calendario.agenda'), puede('eventos', 'C') ? boton(t('boton.nuevo'), { icono: 'mas', alPulsar: function () { abrirFormulario('eventos'); } }) : null);
-    sa.appendChild(listaSimple(items.filter(function (x) { return String(x.fecha).indexOf(prefijo) === 0; })
-      .sort(function (x, y) { return (x.fecha + x.hora).localeCompare(y.fecha + y.hora); }).map(fila)));
+    var delMes = items.filter(function (x) { return String(x.fecha).indexOf(prefijo) === 0; })
+      .sort(function (x, y) { return (x.fecha + x.hora).localeCompare(y.fecha + y.hora); });
+    sa.appendChild(listaSimple(delMes.map(fila)));
+    if (!delMes.length) { // mes vacío: un botón lleva a lo próximo que sí tiene fecha
+      var siguiente = items.map(function (x) { return x.fecha; }).filter(function (f) { return f && f > prefijo + '-31'; }).sort()[0];
+      if (siguiente) sa.appendChild(h('div', { clase: 'acciones' }, boton(t('boton.ir_proxima'), { icono: 'calendario', estilo: 'primario', alPulsar: function () { irA(siguiente); } })));
+    }
     lado.appendChild(sa);
     var sinFecha = items.filter(function (x) { return !x.fecha; });
-    if (sinFecha.length) {
-      var sf = UI.seccion(t('calendario.sin_fecha'));
-      sf.appendChild(listaSimple(sinFecha.map(fila)));
-      lado.appendChild(sf);
-    }
+    if (sinFecha.length) lado.appendChild(pendientes(sinFecha, fila));
     return r;
+  }
+
+  // Lo que no tiene fecha, plegado por curso para que la lista no se haga eterna
+  var plegados = {}; // recuerda cuáles quedaron abiertos
+  function plegable(clave, rotulo, cantidad, estilo) {
+    var d = h('details', { clase: 'pendiente', open: plegados[clave], style: estilo, ontoggle: function () { plegados[clave] = d.open; } },
+      h('summary', {}, h('span', {}, rotulo), chip(String(cantidad), 'neutro')));
+    return d;
+  }
+  function pendientes(sinFecha, fila) {
+    var s = UI.seccion(t('calendario.sin_fecha') + ' · ' + sinFecha.length);
+    var porCurso = {}, sueltos = [];
+    sinFecha.forEach(function (x) {
+      if (!x.clase) return sueltos.push(x);
+      (porCurso[x.clase.cohorte_id] = porCurso[x.clase.cohorte_id] || []).push(x.clase);
+    });
+    var cursos = todosLosCursos().filter(function (c) { return porCurso[c.id]; });
+    var editar = puede('clases', 'E') && rango() >= NUCLEO.RANGO.profesor;
+    var grupo = function (c) {
+      var clases = porCurso[c.id].sort(function (a, b) { return (a.numero || 0) - (b.numero || 0); });
+      var d = plegable(c.id, c.nombre, clases.length, colorEstilo(rutaDe(c).color));
+      if (editar) d.appendChild(h('div', { clase: 'acciones' }, boton(t('boton.programar'), { icono: 'calendario', estilo: 'primario', alPulsar: function () { programar(c, clases); } })));
+      d.appendChild(listaSimple(clases.map(function (x) {
+        return item((x.numero ? x.numero + '. ' : '') + x.titulo, '', editar ? boton(t('boton.poner_fecha'), { icono: 'editar', alPulsar: function () {
+          abrirFormulario('clases', x, { solo: ['fecha', 'hora', 'duracion_min', 'plataforma', 'enlace'] });
+        } }) : null);
+      })));
+      return d;
+    };
+    cursos.filter(enMarcha).forEach(function (c) { s.appendChild(grupo(c)); });
+    var otros = cursos.filter(function (c) { return !enMarcha(c); });
+    if (otros.length) {
+      var caja = plegable('otros', t('calendario.otros'), otros.reduce(function (n, c) { return n + porCurso[c.id].length; }, 0));
+      otros.forEach(function (c) { caja.appendChild(grupo(c)); });
+      s.appendChild(caja);
+    }
+    if (sueltos.length) s.appendChild(listaSimple(sueltos.map(fila)));
+    return s;
+  }
+
+  // Pone fecha a todas las pendientes de un curso, una cada tantos días
+  function programar(curso, clases) {
+    var conFecha = filas('clases').filter(function (c) { return c.cohorte_id === curso.id && c.fecha; }).map(function (c) { return c.fecha; }).sort();
+    var sumar = function (iso, dias) { var f = new Date(iso + 'T12:00:00'); f.setDate(f.getDate() + dias); return f.toLocaleDateString('sv-SE'); };
+    var partida = conFecha.length ? sumar(conFecha[conFecha.length - 1], 7) : curso.inicio;
+    var enviar = boton(t('boton.programar'), { tipo: 'submit', estilo: 'primario' });
+    var form = h('form', { clase: 'formulario' }, h('p', {}, t('programar.ayuda')),
+      h('div', { clase: 'campos' },
+        UI.campo({ n: 'desde', t: 'fecha', req: true }, partida, { etiqueta: t('programar.primera') }),
+        UI.campo({ n: 'hora', t: 'hora' }, curso.hora, { etiqueta: t('campo.hora') }),
+        UI.campo({ n: 'cada', t: 'numero', req: true }, 7, { etiqueta: t('programar.cada') })),
+      h('div', { clase: 'acciones' }, enviar));
+    var cerrar = UI.dialogo(curso.nombre, form);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var d = UI.leerFormulario(form), cada = Math.max(1, parseInt(d.cada, 10) || 7);
+      var cambios = clases.map(function (c, i) {
+        var cambio = { id: c.id, fecha: sumar(d.desde, i * cada) };
+        if (d.hora) cambio.hora = d.hora;
+        return cambio;
+      });
+      enviar.disabled = true;
+      hacer('importar', { tabla: 'clases', filas: cambios }, false).then(function (res) {
+        cerrar();
+        UI.aviso(res.errores.length ? res.errores[0].mensaje : t('aviso.guardado'), res.errores.length ? 'mal' : 'bien');
+      }, function () { enviar.disabled = false; });
+    });
   }
 
   // ---------- Asistencia ----------
@@ -603,13 +698,26 @@ var VISTAS = (function () {
     var r = h('div', { clase: 'vista' });
     var clases = filas('clases').slice().sort(function (a, b) { return nombreDe('cohortes', a.cohorte_id).localeCompare(nombreDe('cohortes', b.cohorte_id)) || (a.numero || 0) - (b.numero || 0); });
     if (!clases.length) { r.appendChild(UI.vacio()); return r; }
-    var clase = buscar('clases', claseId) || clases[0];
+    // sin elegir: la última clase que ya se hizo y, si no hay, la que viene
+    var hoy = hoyIso();
+    var hechas = clases.filter(function (c) { return c.fecha && c.fecha <= hoy; }).sort(function (a, b) { return b.fecha.localeCompare(a.fecha); });
+    var clase = buscar('clases', claseId) || hechas[0] || proximas(1)[0] || clases[0];
+    var grupos = [];
+    clases.forEach(function (c) {
+      var ultimo = grupos[grupos.length - 1];
+      if (!ultimo || ultimo.curso !== c.cohorte_id) grupos.push(ultimo = { curso: c.cohorte_id, clases: [] });
+      ultimo.clases.push(c);
+    });
     var sel = h('select', { id: 'clase-asistencia', onchange: function () { location.hash = '#/asistencia/' + sel.value; } },
-      clases.map(function (c) { return h('option', { value: c.id }, nombreDe('cohortes', c.cohorte_id) + ' · ' + c.titulo); }));
+      grupos.map(function (g) {
+        return h('optgroup', { label: nombreDe('cohortes', g.curso) }, g.clases.map(function (c) {
+          return h('option', { value: c.id }, [(c.numero ? c.numero + '. ' : '') + c.titulo, UI.fecha(c.fecha)].filter(Boolean).join(' · '));
+        }));
+      }));
     sel.value = clase.id;
-    r.appendChild(h('div', { clase: 'campo' }, h('label', { for: 'clase-asistencia' }, t('campo.clase_id')), sel));
+    r.appendChild(h('div', { clase: 'campo' }, h('label', { for: 'clase-asistencia' }, t('campo.clase_id') + ' · ' + nombreDe('cohortes', clase.cohorte_id)), sel));
     var inscritos = filas('matriculas').filter(function (m) { return m.cohorte_id === clase.cohorte_id && m.estado === 'activa'; });
-    if (!inscritos.length) { r.appendChild(UI.vacio()); return r; }
+    if (!inscritos.length) { r.appendChild(UI.vacio(t('asistencia.sin_matriculados'))); return r; }
     var estados = NUCLEO.campo('asistencia', 'estado').op;
     var form = h('form', { clase: 'formulario panel' });
     inscritos.forEach(function (m) {
@@ -664,9 +772,10 @@ var VISTAS = (function () {
     var salida = h('div', {});
 
     function pintarPersonas() {
-      var ids = cohorte.value ? filas('matriculas').filter(function (m) { return m.cohorte_id === cohorte.value; }).map(function (m) { return m.persona_id; }) : null;
+      var ids = cohorte.value ? filas('matriculas').filter(function (m) { return m.cohorte_id === cohorte.value && m.estado !== 'retirada'; })
+        .map(function (m) { return m.persona_id; }) : null;
       caja.textContent = '';
-      var lista = filas('personas').filter(function (p) { return p.id !== E.yo.id && (!ids || ids.indexOf(p.id) >= 0); });
+      var lista = filas('personas').filter(function (p) { return p.id !== E.yo.id && p.estado !== 'inactiva' && (!ids || ids.indexOf(p.id) >= 0); });
       if (!lista.length) caja.appendChild(UI.vacio());
       lista.forEach(function (p) {
         caja.appendChild(h('label', { clase: 'marca' }, h('input', { type: 'checkbox', value: p.id }), h('span', {}, p.nombre)));
@@ -819,8 +928,9 @@ var VISTAS = (function () {
       pausa.querySelector('span').textContent = p ? t('boton.animar') : t('boton.pausar');
     } });
     var estilo = getComputedStyle(document.body);
-    control = TRES.crear(canvas, grafo, { linea: estilo.getPropertyValue('--primario').trim() || '#9C4A20',
-      texto: estilo.getPropertyValue('--texto').trim() || '#241C14' });
+    var color = function (variable, otro) { return estilo.getPropertyValue(variable).trim() || otro; };
+    control = TRES.crear(canvas, grafo, { linea: color('--primario', '#9C4A20'), texto: color('--texto', '#241C14'),
+      caja: color('--superficie-solida', color('--superficie', '#FFFFFF')) });
     if (control.pausado()) pausa.querySelector('span').textContent = t('boton.animar');
     return h('div', { clase: 'escena' }, canvas, pausa);
   }
@@ -831,16 +941,23 @@ var VISTAS = (function () {
     var poner = function (id, nivel, color, nombre) { indice[id] = nodos.length; nodos.push({ nivel: nivel, color: color, nombre: nombre }); };
     var unir = function (a, b) { if (indice[a] !== undefined && indice[b] !== undefined) enlaces.push([indice[a], indice[b]]); };
     filas('rutas').forEach(function (x) { poner(x.id, 0, x.color || cfg.color_primario, x.nombre); });
-    filas('cohortes').forEach(function (x) { poner(x.id, 1, cfg.color_acento); unir(x.id, x.ruta_id); });
-    filas('empresas').forEach(function (x) { poner(x.id, 1, '#2F6F6A'); unir(x.id, x.coordinador_id); });
-    filas('personas').slice(0, 300).forEach(function (x) { poner(x.id, 2, cfg.color_texto); });
+    filas('cohortes').forEach(function (x) { poner(x.id, 1, cfg.color_acento, x.nombre); unir(x.id, x.ruta_id); });
+    filas('empresas').forEach(function (x) { poner(x.id, 1, '#2F6F6A', x.nombre); });
+    // las personas toman el color del texto, que cambia con el fondo claro u oscuro
+    filas('personas').slice(0, 300).forEach(function (x) { poner(x.id, 2, null, x.nombre); });
     filas('matriculas').forEach(function (m) { unir(m.persona_id, m.cohorte_id); });
     filas('cohortes').forEach(function (c) { unir(c.profesor_id, c.id); });
     filas('rutas').forEach(function (x) { unir(x.coordinador_id, x.id); });
     filas('empresas').forEach(function (x) { unir(x.id, x.coordinador_id); });
-    var resumen = ['rutas', 'cohortes', 'personas', 'empresas'].map(function (k) { return filas(k).length + ' ' + t('tabla.' + k); }).join(', ');
+    var resumen = ['rutas', 'cohortes', 'personas', 'empresas'].map(function (k) { return t('tabla.' + k) + ': ' + filas(k).length; }).join(' · ');
     var s = UI.seccion(t('red.titulo'));
     s.appendChild(lienzo({ nodos: nodos, enlaces: enlaces }, t('red.titulo') + ': ' + resumen, 'alto'));
+    s.appendChild(h('ul', { clase: 'leyenda' }, rutasOrdenadas().map(function (x) {
+      var cursos = cursosDe(x.id);
+      return h('li', { style: colorEstilo(x.color) },
+        cursos.length ? h('a', { href: '#/aula/' + cursoPreferido(cursos).id }, x.nombre) : h('span', {}, x.nombre),
+        h('small', {}, t('tabla.cohortes') + ': ' + cursos.length));
+    })));
     s.appendChild(h('p', { clase: 'ayuda' }, t('red.ayuda')));
     s.appendChild(h('p', {}, resumen));
     r.appendChild(s);
@@ -854,10 +971,12 @@ var VISTAS = (function () {
     var form = h('form', { clase: 'formulario panel' });
     var campos = h('div', { clase: 'campos' });
     var cfg = filas('config');
+    var elegir = { visual_estilo: ['inmersivo', 'clasico'], mostrar_universo: ['si', 'no'] };
     cfg.forEach(function (c) {
-      var tipo = c.clave.indexOf('color_') === 0 ? 'color' : c.clave === 'logo_url' ? 'url' : 'texto';
-      var caja = UI.campo({ n: c.id, t: tipo }, c.valor, { etiqueta: t('config.' + c.clave) });
-      var entrada = caja.querySelector('input');
+      var tipo = elegir[c.clave] ? 'lista' : c.clave.indexOf('color_') === 0 ? 'color' : c.clave === 'logo_url' ? 'url' : 'texto';
+      var opciones = (elegir[c.clave] || []).map(function (v) { return { v: v, l: UI.opcion(v) }; });
+      var caja = UI.campo({ n: c.id, t: tipo }, c.valor, { etiqueta: t('config.' + c.clave), opciones: opciones });
+      var entrada = caja.querySelector('input, select');
       entrada.dataset.original = entrada.value;
       campos.appendChild(caja);
     });
@@ -883,8 +1002,10 @@ var VISTAS = (function () {
       lista.textContent = '';
       var q = filtroTextos.toLowerCase();
       filas('textos').filter(function (x) { return !q || (x.clave + ' ' + x.valor).toLowerCase().indexOf(q) >= 0; }).slice(0, 40).forEach(function (x) {
-        var caja = UI.campo({ n: x.id, t: 'texto' }, x.valor, { etiqueta: x.clave });
-        var entrada = caja.querySelector('input');
+        // los textos largos van en un cuadro grande: en una sola línea se perderían los saltos
+        var largo = x.clave.indexOf('legal.') === 0 || String(x.valor).length > 70 || String(x.valor).indexOf('\n') >= 0;
+        var caja = UI.campo({ n: x.id, t: largo ? 'largo' : 'texto' }, x.valor, { etiqueta: x.clave });
+        var entrada = caja.querySelector('input, textarea');
         entrada.dataset.original = entrada.value;
         lista.appendChild(caja);
       });
@@ -1016,15 +1137,18 @@ var VISTAS = (function () {
     main.appendChild(bloque('publico.rutas', p.rutas.slice().sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); }).map(function (x) {
       var tarjeta = h('article', { clase: 'tarjeta ruta', style: x.color ? '--ruta:' + x.color : null },
         UI.imagen(x.imagen_url, '', 'portada', t('hueco.imagen')), h('h3', {}, x.nombre), h('p', {}, x.descripcion),
-        h('ul', { clase: 'lista' }, p.cohortes.filter(function (c) { return c.ruta_id === x.id; }).map(function (c) {
-          return item(c.nombre, [c.inicio || t('sin.fecha'), c.dia, c.hora].filter(Boolean).join(' · '));
-        })));
+        h('ul', { clase: 'lista' }, p.cohortes.filter(function (c) { return c.ruta_id === x.id; })
+          .sort(function (a, b) { return (a.inicio || '9999').localeCompare(b.inicio || '9999'); }).map(function (c) {
+            return item(c.nombre, [UI.fecha(c.inicio) || t('sin.fecha'), c.dia, c.hora].filter(Boolean).join(' · '));
+          })));
       return noche ? EFECTOS.holo(tarjeta) : tarjeta;
     })));
     if (efectos) main.appendChild(h('section', { clase: 'bloque' }, h('h2', {}, t('publico.capas')), capas()));
-    if (p.eventos.length) main.appendChild(bloque('publico.eventos', p.eventos.map(function (e) {
+    if (p.eventos.length) main.appendChild(bloque('publico.eventos', p.eventos.slice().sort(function (a, b) {
+      return (a.fecha || '9999').localeCompare(b.fecha || '9999');
+    }).map(function (e) {
       return h('article', { clase: 'tarjeta' }, h('h3', {}, e.titulo),
-        h('p', { clase: 'meta' }, [UI.opcion(e.tipo), e.fecha || t('sin.fecha'), e.hora].filter(Boolean).join(' · ')),
+        h('p', { clase: 'meta' }, [UI.opcion(e.tipo), UI.fecha(e.fecha) || t('sin.fecha'), e.hora].filter(Boolean).join(' · ')),
         e.enlace ? h('div', { clase: 'acciones' }, enlace(t('boton.abrir'), e.enlace, { icono: 'enlace' })) : null);
     })));
     if (p.productos.length) main.appendChild(bloque('publico.productos', p.productos.map(function (x) {
@@ -1074,7 +1198,8 @@ var VISTAS = (function () {
     ['nombre', 'correo', 'whatsapp', 'comuna', 'oficio', 'ruta_id', 'mensaje'].forEach(function (n) {
       var def = NUCLEO.campo('inscripciones', n);
       campos.appendChild(UI.campo(def, '', { etiqueta: UI.etiqueta('inscripciones', n),
-        opciones: n === 'ruta_id' ? p.rutas.map(function (r) { return { v: r.id, l: r.nombre }; }) : null }));
+        opciones: n === 'ruta_id' ? p.rutas.slice().sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); })
+          .map(function (r) { return { v: r.id, l: r.nombre }; }) : null }));
     });
     form.appendChild(campos);
     ['datos', 'grabacion', 'red'].forEach(function (k) {

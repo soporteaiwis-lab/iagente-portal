@@ -139,7 +139,8 @@ var DATOS = (function () {
       });
     }
     var control = new AbortController();
-    var reloj = setTimeout(function () { control.abort(); }, 45000);
+    var larga = accion === 'importar' || accion === 'enviar'; // muchas filas o correos toman más
+    var reloj = setTimeout(function () { control.abort(); }, larga ? 180000 : 45000);
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita la consulta previa CORS

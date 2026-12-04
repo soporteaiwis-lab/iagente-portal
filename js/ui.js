@@ -13,6 +13,17 @@ var UI = (function () {
     return existe('campo.' + tabla + '.' + campo) ? t('campo.' + tabla + '.' + campo) : t('campo.' + campo);
   }
   function opcion(v) { return existe('op.' + v) ? t('op.' + v) : v; }
+  // 2027-01-12 se lee "mar 12 ene 2027"; las marcas con hora muestran también la hora
+  function fecha(v) {
+    var s = String(v || '');
+    var soloDia = /^\d{4}-\d{2}-\d{2}$/.test(s);
+    if (!soloDia && !/^\d{4}-\d{2}-\d{2}T/.test(s)) return s;
+    var d = new Date(soloDia ? s + 'T12:00:00' : s);
+    if (isNaN(d.getTime())) return s;
+    var o = soloDia ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
+      : { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false };
+    return d.toLocaleString('es-CL', o).replace(/[.,]/g, '');
+  }
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -207,6 +218,7 @@ var UI = (function () {
   // ---------- Enlaces externos ----------
   function whatsapp(numero, texto) {
     var n = String(numero || '').replace(/\D/g, '');
+    if (n.length === 9 && n.charAt(0) === '9') n = '56' + n; // celular chileno escrito sin el +56
     return n.length >= 8 ? 'https://wa.me/' + n + (texto ? '?text=' + encodeURIComponent(texto) : '') : '';
   }
   function calendarioGoogle(titulo, fecha, hora, minutos, lugar) {
@@ -232,7 +244,7 @@ var UI = (function () {
       h('div', { clase: 'panel-cabeza' }, h('h2', {}, titulo), acciones ? h('div', { clase: 'acciones' }, acciones) : null));
   }
 
-  return { t: t, ponerTextos: ponerTextos, etiqueta: etiqueta, opcion: opcion, h: h, icono: icono, boton: boton, enlace: enlace,
+  return { t: t, ponerTextos: ponerTextos, etiqueta: etiqueta, opcion: opcion, fecha: fecha, h: h, icono: icono, boton: boton, enlace: enlace,
     imagen: imagen, urlSegura: urlSegura, aviso: aviso, dialogo: dialogo, confirmar: confirmar, campo: campo,
     leerFormulario: leerFormulario, aCSV: aCSV, deCSV: deCSV, descargar: descargar, whatsapp: whatsapp,
     calendarioGoogle: calendarioGoogle, vacio: vacio, chip: chip, seccion: seccion };

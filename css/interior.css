@@ -39,6 +39,32 @@ details.grupo-menu[open] summary::after { transform: rotate(45deg); }
 .rutas-nav a::before { content: ""; width: 10px; height: 10px; margin-right: var(--e2); border-radius: 50%; background: var(--ruta, var(--primario)); }
 .rutas-nav a[aria-current="true"] { border-color: var(--ruta, var(--primario)); border-width: 2px; font-weight: 700; }
 .vista > .pestanas { flex-wrap: wrap; }
+/* Elegir curso en Mi aula */
+.cursos-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--e2); }
+.cursos-nav a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: var(--toque); padding: var(--e2) var(--e3);
+  border: 1px solid var(--borde-control); border-radius: var(--radio-s); color: var(--texto); text-decoration: none; line-height: 1.3; overflow-wrap: anywhere; }
+.cursos-nav span { font-size: .8rem; color: var(--suave); }
+.cursos-nav a[aria-current="page"] { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
+.cursos-nav a[aria-current="page"] span { color: inherit; }
+
+@media (max-width: 700px) { .cursos-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Pendientes de fecha, plegados por curso */
+.pendiente { margin-top: var(--e2); border: 1px solid var(--linea); border-radius: var(--radio-s); }
+.pendiente > summary { display: flex; align-items: center; gap: var(--e2); min-height: var(--toque); padding: var(--e1) var(--e3); cursor: pointer; list-style: none; border-radius: var(--radio-s); }
+.pendiente > summary::-webkit-details-marker { display: none; }
+.pendiente > summary::before { content: ""; width: 7px; height: 7px; flex: none; border-right: 2px solid var(--ruta, var(--primario)); border-bottom: 2px solid var(--ruta, var(--primario)); transform: rotate(-45deg); transition: transform .18s ease; }
+.pendiente[open] > summary::before { transform: rotate(45deg); }
+.pendiente > summary span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pendiente > .acciones, .pendiente > .lista, .pendiente > .pendiente { margin-inline: var(--e2); margin-bottom: var(--e2); }
+
+/* Leyenda de la red */
+.leyenda { list-style: none; margin: var(--e2) 0 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: var(--e5); }
+.leyenda li { display: flex; align-items: center; gap: var(--e2); min-height: var(--toque); }
+.leyenda li::before { content: ""; width: 12px; height: 12px; flex: none; border-radius: 50%; background: var(--ruta, var(--primario)); }
+.leyenda a { display: inline-flex; align-items: center; min-height: var(--toque); color: var(--texto); }
+.leyenda small { color: var(--suave); }
+
 .miga { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.25; overflow-wrap: anywhere; }
 .miga span { font: 700 .68rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
 
@@ -110,7 +136,8 @@ body.interior::before { content: ""; position: fixed; inset: -20%; z-index: -1; 
 .interior .anillo { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ruta, var(--primario)) 55%, transparent)); }
 .interior .fecha-caja { background: linear-gradient(160deg, color-mix(in srgb, var(--ruta, var(--brillo-1)) 60%, transparent), rgba(255, 255, 255, .05)); }
 
-.interior .pestanas a { background: rgba(255, 255, 255, .05); }
+.interior .pestanas a, .interior .cursos-nav a { background: rgba(255, 255, 255, .05); }
+.interior .cursos-nav a[aria-current="page"] { background: linear-gradient(100deg, var(--brillo-1), var(--brillo-2)); border-color: transparent; color: #fff; }
 .interior .pestanas a[aria-current="page"] { background: linear-gradient(100deg, var(--brillo-1), var(--brillo-2)); border-color: transparent; color: #fff; }
 .interior .rutas-nav a[aria-current="true"] { background: color-mix(in srgb, var(--ruta, var(--brillo-1)) 30%, transparent); }
 
@@ -209,6 +236,7 @@ body.interior::before { content: ""; position: fixed; inset: -20%; z-index: -1; 
 
   .dialogo { width: min(900px, calc(100vw - 48px)); }
   .armazon .mes-celda { min-height: 62px; }
+  .armazon .lienzo.alto { height: clamp(300px, calc(100dvh - 330px), 600px); }
 }
 @media (min-width: 1024px) and (pointer: fine) {
   .armazon, body:has(.armazon) > .dialogo { --toque: 36px; }
